@@ -91,7 +91,7 @@
     const style = document.createElement('style'); style.textContent = `.whale-account-menu button{cursor:pointer;border:1px solid #9fcbd5;border-radius:8px;padding:5px 9px;background:#fff;color:#173d48}.whale-account-menu{font:12px/1.5 system-ui;padding:5px}.whale-account-menu summary{cursor:pointer}.whale-account-menu button[aria-pressed=true]{background:#237f91;color:white}.whale-account-menu small{display:block;max-width:230px;margin-top:5px}`; document.head.append(style);
     const menu = document.querySelector('.dshwv-menu');
     if (menu) {
-      const details = text(menu, 'section', ''); details.className = 'whale-account-menu'; text(details, 'strong', '小鲸鱼 · 控制面板'); menu.prepend(details);
+      const details = text(menu, 'section', ''); details.className = 'whale-account-menu'; text(details, 'strong', (document.documentElement.dataset.pet==='codex'?'小龙娘':'小鲸鱼')+' · 控制面板'); menu.prepend(details);
       const row = text(details, 'div', ''); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '额度展示模式');
       for (const [value, label] of [['subscription', 'Codex 订阅'], ['api', 'API 余额']]) { const button = text(row, 'button', label); button.dataset.mode = value; button.onclick = () => setMode(value); modeButtons.push(button); }
       text(details, 'p', '').className = 'whale-mode-description';

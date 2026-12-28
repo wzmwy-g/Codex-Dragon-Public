@@ -1,7 +1,7 @@
 {
   "name": "api-balance-whale",
   "version": "0.4.1",
-  "description": "小龙娘与小鲸鱼双样式挂件；支持 Windows/macOS、Linux X11 桌面预览、整轮用量提示、共享气泡、快捷键、角色与音效工坊。",
+  "description": "Codex 小龙娘桌面挂件，支持多设备用量同步与小鲸鱼样式切换。",
   "author": {
     "name": "Yang-huai406",
     "url": "https://github.com/Yang-huai406"
@@ -9,8 +9,8 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex 小龙娘",
-    "shortDescription": "API 余额、订阅额度和整轮用量的桌面挂件，支持角色与音效自定义。",
-    "longDescription": "保留 PR #128 macOS 支持；提供 API 余额、已观测消费、本机 token 和订阅额度快照。普通与 Ultra 主轮结束后统一提示，合并可可靠归属的子代理用量，晚到记录静默修订。API 与订阅共用后续气泡及模块库，支持快捷键配置、角色音效与本地工坊；Linux X11 为独立桌面预览，尚未实机验收。账户观测与模型价格估算不等同于精确逐请求账单。",
+    "shortDescription": "查看 Codex 用量、周额度和本机占比，支持多设备同步。",
+    "longDescription": "默认采用紫白色小龙娘样式，可切换到 DSH 小鲸鱼。Windows 同步版通过 GitHub 私有仓库加密同步用量，支持按日、周、月和额度重置周期比较设备用量。设备占比按积分估算。",
     "developerName": "Yang-huai406",
     "category": "Productivity",
     "capabilities": [

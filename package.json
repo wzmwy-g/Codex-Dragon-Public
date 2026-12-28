@@ -1,7 +1,7 @@
 {
   "name": "api-balance-whale",
   "version": "0.4.1",
-  "description": "Codex balance and subscription companion for Windows/macOS, with Linux X11 preview",
+  "description": "Codex 小龙娘桌面挂件，支持多设备用量同步与小鲸鱼样式切换。",
   "type": "module",
   "private": true,
   "license": "MIT",

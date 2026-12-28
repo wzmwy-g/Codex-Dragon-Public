@@ -24,7 +24,7 @@ Windows 桌面用量挂件，默认跟随 Codex 启动。这个 Fork 基于 [Yan
 
 ## Windows 快速启动
 
-安装 [Node.js 24 和 npm](https://nodejs.org/)，[下载本仓库 ZIP](https://github.com/wzmwy-g/Codex-Whale-Public/archive/refs/heads/main.zip) 并完整解压到固定目录。打开 Codex，双击 `启动小鲸鱼同步版.cmd`。首次运行会下载 Electron。
+安装 [Node.js 24 和 npm](https://nodejs.org/)，[下载本仓库 ZIP](https://github.com/wzmwy-g/Codex-Dragon-Public/archive/refs/heads/main.zip) 并完整解压到固定目录。打开 Codex，双击 `启动小龙娘.cmd`。首次运行会下载 Electron。
 
 ## 来源与许可
 

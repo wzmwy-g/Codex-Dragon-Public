@@ -3,7 +3,7 @@
   async function open() {
     const bridge = window.whaleDesktop, dialog = document.createElement('dialog'); dialog.className = 'whale-v3-dialog';
     const title = document.createElement('h2'); title.textContent = '显示 / 隐藏快捷键';
-    const help = document.createElement('p'); help.textContent = '快捷键单独保存。取消或 Esc 不改变当前设置；禁用后仍可通过托盘显示或恢复小鲸鱼。';
+    const help = document.createElement('p'); help.textContent = '快捷键单独保存。取消或 Esc 不改变当前设置；禁用后仍可通过托盘显示或恢复桌面挂件。';
     const label = document.createElement('label'), enabled = document.createElement('input'); enabled.type = 'checkbox'; label.append(enabled, '启用全局快捷键');
     const keyLabel = document.createElement('label'); keyLabel.textContent = '组合键'; const key = document.createElement('input'); key.type = 'text'; key.maxLength = 120; key.placeholder = 'Ctrl+Alt+W'; key.setAttribute('aria-label', '显示或隐藏快捷键'); keyLabel.append(key);
     const current = document.createElement('p'); current.textContent = '正在读取当前注册状态…';
