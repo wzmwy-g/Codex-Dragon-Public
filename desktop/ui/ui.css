@@ -294,3 +294,7 @@ html.desktop[data-pet=codex] :is(.dshwv-resnm,.dshwv-resclose,.dshwv-rolename,.d
 html.desktop[data-pet=codex] :is(.dshwv-resmeta,.dshwv-rescat){color:var(--hint)}
 html.desktop[data-pet=codex] .dshwv-restag-built{background:#ede2fa;color:#7242a4;border-color:#e1cfef}
 html.desktop[data-pet=codex] .dshwv-rescat:after{background:var(--edge)}
+.dshwv-trow.pet-stat{line-height:1.12}
+.pet-stat .pet-value{margin-inline:.1em;font:800 1.52em/1.02 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.025em;white-space:nowrap;vertical-align:-.045em}
+.pet-stat .pet-accent{color:#193f9e}
+html[data-pet=codex] .pet-stat .pet-accent{color:#6524ae}
