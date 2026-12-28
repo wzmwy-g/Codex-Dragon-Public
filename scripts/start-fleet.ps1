@@ -9,11 +9,13 @@ if (!(Test-Path -LiteralPath $exe)) {
 }
 $configPath = Join-Path $dir 'follow-config.json'
 $mode = 'follow-codex'
+$autoStart = $true
 if (Test-Path -LiteralPath $configPath) {
   $previous = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
   if ($previous.mode -eq 'standalone') { $mode = 'standalone' }
+  $autoStart = if ($null -ne $previous.autoStart) { [bool]$previous.autoStart } else { $mode -eq 'follow-codex' }
 }
-@{ enabled=$true; mode=$mode; pluginRoot=$root; electronPath=$exe; loginFolder=[Environment]::GetFolderPath('Startup') } | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
+@{ enabled=$true; autoStart=$autoStart; mode=$mode; pluginRoot=$root; electronPath=$exe; loginFolder=[Environment]::GetFolderPath('Startup') } | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
 $script = Join-Path $root 'desktop\supervisor.ps1'
 & $script -DataDir $dir -Stop
 Start-Sleep -Seconds 1

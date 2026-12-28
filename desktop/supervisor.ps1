@@ -4,7 +4,8 @@ if (!$DataDir) { $whaleCodex = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { J
 $DataDir = [IO.Path]::GetFullPath($DataDir)
 if ($Login) {
     $loginConfig = Get-Content -LiteralPath (Join-Path $DataDir 'follow-config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    if (!$loginConfig.enabled -or $loginConfig.mode -ne 'follow-codex' -or $loginConfig.pluginRoot -ne (Split-Path $PSScriptRoot)) { return }
+    $loginEnabled = if ($null -ne $loginConfig.autoStart) { $loginConfig.autoStart } else { $loginConfig.mode -eq 'follow-codex' }
+    if (!$loginConfig.enabled -or !$loginEnabled -or $loginConfig.pluginRoot -ne (Split-Path $PSScriptRoot)) { return }
     $env:WHALE_HOME = $DataDir
 }
 $whaleHasher = [Security.Cryptography.SHA256]::Create()
@@ -22,6 +23,11 @@ Add-Type -TypeDefinition (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'Sur
 $whaleFresh = $false
 $whaleMutex = [Threading.Mutex]::new($true, ('Local\CodexWhaleWatch-' + $whaleHash), [ref]$whaleFresh)
 if (!$whaleFresh) { $whaleMutex.Dispose(); return }
+if ($Login) {
+    # An explicit exit pauses the current session only.
+    $pausePath = Join-Path $DataDir 'pause-until-host-exit.json'
+    if (Test-Path -LiteralPath $pausePath) { Remove-Item -LiteralPath $pausePath }
+}
 $whaleStop = [Threading.EventWaitHandle]::new($false, [Threading.EventResetMode]::ManualReset, $whaleStopName)
 [void]$whaleStop.Reset()
 $whaleChild = $null; $whaleSurface = $null; $whaleErrors = $null; $whaleLastSurface = ''; $whaleLastDiagnostics = $null

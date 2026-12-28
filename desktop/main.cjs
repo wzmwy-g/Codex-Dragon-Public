@@ -349,7 +349,11 @@ else {
     if (process.platform === 'win32' && !fixture) {
       const config = read(path.join(dataDir, 'follow-config.json'));
       if (config.loginFolder) {
-        try { require('./login-start.cjs')(shell, config.loginFolder, dataDir, desktopMode === 'follow-codex'); }
+        try {
+          const autoStart = config.autoStart ?? (desktopMode === 'follow-codex');
+          require('./login-start.cjs')(shell, config.loginFolder, dataDir, autoStart);
+          if (config.autoStart === undefined) save(path.join(dataDir, 'follow-config.json'), { ...config, autoStart });
+        }
         catch (error) { dialog.showErrorBox('小龙娘自动跟随', 'Windows 登录启动项设置失败：' + error.message); }
       }
     }
@@ -453,6 +457,23 @@ else {
       if (command === 'desktop') return setMode('standalone');
       if (command === 'follow') return setMode('follow-codex');
       if (command === 'mode') return desktopMode;
+      if (['login-status','login-enable','login-disable'].includes(command)) {
+        const file = path.join(dataDir, 'follow-config.json');
+        const config = read(file);
+        if (fixture || process.platform !== 'win32' || !config.loginFolder) return { ok:false };
+        const previous = config.autoStart ?? (desktopMode === 'follow-codex');
+        if (command === 'login-status') return { ok:true, enabled:previous };
+        const autoStart = command === 'login-enable';
+        const register = require('./login-start.cjs');
+        try {
+          register(shell, config.loginFolder, dataDir, autoStart);
+          save(file, { ...config, autoStart });
+          return { ok:true, enabled:autoStart };
+        } catch {
+          try { register(shell, config.loginFolder, dataDir, previous); } catch {}
+          return { ok:false };
+        }
+      }
       if (command === 'show') { show(); return true; }
       if (command === 'status') { await showStatusDialog(); return true; }
       if (command === 'stop') { pauseAndQuit(); return true; }
@@ -573,17 +594,7 @@ function setMode(mode) {
   if (desktopMode === mode) { window.webContents.send(modePending ? 'whale-desktop-mode-changing' : 'whale-desktop-mode', mode); return true; }
   const configFile = path.join(dataDir, 'follow-config.json');
   const config = read(configFile);
-  const register = value => {
-    if (config.loginFolder && !fixture && process.platform === 'win32')
-      require('./login-start.cjs')(shell, config.loginFolder, dataDir, value === 'follow-codex');
-  };
-  try {
-    register(mode);
-    save(configFile, { ...config, mode });
-  } catch {
-    try { register(desktopMode); } catch {}
-    return false;
-  }
+  try { save(configFile, { ...config, mode }); } catch { return false; }
   window.webContents.send('whale-desktop-mode-changing', mode);
   desktopMode = mode; desktopBoundsApplied = false;
   appliedBounds = ''; appliedNativeSize = '';

@@ -30,7 +30,8 @@
         'M4 10h4l5-5v14l-5-5H4z M16 9q3 3 0 6 M19 6q6 6 0 12',
         'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
         'M4 10a8 8 0 0 1 14-3l2 3 M20 5v5h-5 M20 14a8 8 0 0 1-14 3l-2-3 M4 19v-5h5',
-        'M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z'
+        'M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z',
+        'M12 3v9 M6.5 5.5a8.5 8.5 0 1 0 11 0'
       ];
       function icon(parent,i){
         const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
@@ -56,6 +57,8 @@
       const setup=el(settings,'details','','fleet-mini fleet-pair');toggle.after(setup);
       const follow=settings.querySelector('.fleet-follow');
       if(follow){toggle.after(follow);icon(follow,0)}
+      const login=settings.querySelector('.fleet-login');
+      if(login){toggle.after(login);icon(login,5)}
       const heading=el(setup,'summary','多设备同步');icon(heading,3);
       const badge=el(heading,'span','','sync-badge');
       for(const g of [setup,...groups])g.addEventListener('toggle',()=>{

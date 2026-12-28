@@ -82,7 +82,25 @@
       text(follow,'strong','跟随 Codex');text(follow,'i','');
       const paint=mode=>follow.setAttribute('aria-checked',String(mode==='follow-codex'));
       paint(window.whaleDesktop.platform==='linux'?'standalone':'follow-codex');
-      if(window.whaleDesktop.platform==='win32')follow.title='登录 Windows 后自动等待 Codex，关闭后切换到独立桌面并取消登录启动';
+      if(window.whaleDesktop.platform==='win32'){
+        follow.title='关闭后小龙娘独立显示在桌面';
+        const login=text(container,'button','');
+        login.type='button';login.className='pro-toggle fleet-login';login.setAttribute('role','switch');
+        text(login,'strong','开机自启动');text(login,'i','');
+        login.title='登录 Windows 时自动启动小龙娘';
+        async function updateLogin(command){
+          login.disabled=true;
+          try{
+            const result=await window.whaleDesktop.command(command);
+            if(!result?.ok)throw Error();
+            login.setAttribute('aria-checked',String(result.enabled));
+          }catch{
+            window.whaleToast?.('无法读取或更改 Windows 启动项');
+          }finally{login.disabled=!login.hasAttribute('aria-checked')}
+        }
+        login.onclick=()=>updateLogin(login.getAttribute('aria-checked')==='true'?'login-disable':'login-enable');
+        void updateLogin('login-status');
+      }
       follow.disabled=window.whaleDesktop.platform==='linux';
       window.addEventListener('whale-desktop-mode',e=>paint(e.detail));
       follow.onclick=async()=>{
