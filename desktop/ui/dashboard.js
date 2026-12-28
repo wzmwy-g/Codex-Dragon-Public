@@ -7,23 +7,36 @@
     if(!settings||!usageArea||!header)return;
     const originalControls=[...settings.querySelectorAll('button,input,select,textarea')];
     menu.classList.add('whale-dashboard');header.querySelector('strong').textContent='小鲸鱼';
-    let page='overview',generation=0,balance=null,lastNotice=null;
+    let page='usage',generation=0,balance=null,lastNotice=null;
     const el=(parent,tag,value,cls)=>{const e=document.createElement(tag);if(value)e.textContent=value;if(cls)e.className=cls;parent.append(e);return e;};
     const nav=el(menu,'nav','','whale-dashboard-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','小鲸鱼页面');header.after(nav);
     const scroll=el(menu,'div','','whale-dashboard-scroll');
-    const overview=el(scroll,'section','','whale-overview');
-    const overviewData=el(overview,'div','','whale-overview-data');
-    const actions=el(overview,'div','','whale-dashboard-actions');
+    const apiSummary=el(scroll,'section','','whale-apiSummary');
+    const apiData=el(apiSummary,'div','','whale-apiSummary-data');
+    const actions=el(apiSummary,'div','','whale-dashboard-actions');
     const refreshButton=el(actions,'button','刷新');refreshButton.onclick=()=>refresh(true);
     const modeOpen=header.querySelector('.whale-mode-open');actions.append(modeOpen);
-    const usage=el(scroll,'section','','whale-usage-page');usage.append(usageArea);
+    const usage=el(scroll,'section','','whale-usage-page');usage.append(apiSummary,usageArea);
     let updateFleet=()=>{};
     if(window.whaleDesktop?.fleet){
       const box=el(usage,'section','','fleet-mini');usage.prepend(box);
       const bar=el(box,'div','','fleet-tabs'),body=el(box,'div');
       const reload=el(bar,'button','↻','fleet-sync');reload.title='刷新并同步';reload.setAttribute('aria-label',reload.title);
+      const pictograms=[
+        'M4 5h16v12H4z M9 21h6 M12 17v4 M8 9h8',
+        'M4 10h4l5-5v14l-5-5H4z M16 9q3 3 0 6 M19 6q6 6 0 12',
+        'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
+        'M4 10a8 8 0 0 1 14-3l2 3 M20 5v5h-5 M20 14a8 8 0 0 1-14 3l-2-3 M4 19v-5h5',
+        'M12 3l3 6 6 3-6 3-3 6-3-6-6-3 6-3z'
+      ];
+      function icon(parent,i){
+        const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+        svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',pictograms[i]);svg.append(path);parent.prepend(svg);
+      }
+      const groups=[...settings.querySelectorAll('.whale-menu-group')];
+      groups.forEach((g,i)=>{g.open=false;icon(g.querySelector('summary'),i)});
       const toggle=el(settings,'button','','pro-toggle');settings.prepend(toggle);
-      toggle.setAttribute('role','switch');el(toggle,'strong','Pro 模式');el(toggle,'i');
+      toggle.setAttribute('role','switch');el(toggle,'strong','Pro 模式');el(toggle,'i');icon(toggle,4);
       function paintPro(){
         toggle.setAttribute('aria-checked',String(account.pro));
         menu.classList.toggle('is-pro',account.pro);
@@ -37,12 +50,20 @@
       bar.append(reload);
       const fmt=t=>new Date(t+28800000).toISOString().slice(0,mode===3?16:10).replace('T',' ');
       const note=(p,t)=>el(p,'p',t,'whale-dashboard-note');
-      const setup=el(settings,'details','','fleet-mini');el(setup,'summary','多设备同步 · GitHub');
-      const desc=note(setup,'每 5 分钟同步。两台设备使用相同的配对密码、不同的名称。');
+      const setup=el(settings,'details','','fleet-mini fleet-pair');toggle.after(setup);
+      const heading=el(setup,'summary','多设备同步');icon(heading,3);
+      const badge=el(heading,'span','','sync-badge');
+      for(const g of [setup,...groups])g.addEventListener('toggle',()=>{
+        if(!g.open)return;
+        for(const other of [setup,...groups])if(other!==g)other.open=false;
+        requestAnimationFrame(()=>{if(g.open)scroll.scrollTop+=g.getBoundingClientRect().top-scroll.getBoundingClientRect().top-4});
+      });
+      const desc=note(setup,'');
       function input(label,type='text'){
         const field=el(setup,'label',label),i=el(field,'input');i.type=type;i.autocomplete='off';return i;
       }
-      const name=input('设备名'),repo=input('私有仓库 owner/codex-usage-sync'),pass=input('共享密码（至少 16 位）','password'),pat=input('专用令牌（留空使用 Git 登录）','password');
+      const name=input('设备名'),repo=input('GitHub 私有仓库'),pass=input('配对密码','password'),pat=input('访问令牌','password');
+      repo.placeholder='owner/codex-usage-sync';pass.placeholder='两端相同，至少 16 位';pat.placeholder='可选，默认使用 Git 登录';
       const controls=el(setup,'div','','fleet-line'),msg=note(setup,'');
       async function act(action,arg){
         const result=await window.whaleDesktop.fleet(action,arg);
@@ -59,7 +80,11 @@
         index=s.index;body.replaceChildren();
         if(!repo.value&&!setup.open)repo.value=s.repo||'';
         if(!name.value&&!setup.open)name.value=s.rows[0]?.name||'';
-        desc.textContent=s.status;reload.title=s.status;
+        const problem=/保留|失败|不可用|无法/.test(s.status);
+        badge.textContent=problem?'需检查':s.enabled?(s.last?'已同步':'连接中'):'未开启';
+        badge.dataset.tone=problem?'warn':s.enabled?'on':'off';
+        desc.textContent=problem?s.status:s.last?'上次同步 '+new Date(s.last).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' · 每 5 分钟':'';
+        reload.title=s.status;
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
         if(s.period){
           const line=el(body,'div','','fleet-range');
@@ -112,22 +137,20 @@
 
     const fold=el(usage,'details','','fleet-fold');el(fold,'summary','本机近 7 天明细');const tokenUsage=el(fold,'section','','whale-token-usage');
     scroll.append(settings);settings.classList.add('whale-settings-page');
-    // The legacy navigation button remains available from the API overview.
-    const legacyNav=[...menu.children].find(e=>e.matches('[data-account-api]'));
-    if(legacyNav)overview.append(legacyNav);
-    const tabs={};const panels={overview,usage,settings};
-    for(const [name,label] of [['overview','概览'],['usage','用量'],['settings','设置']]){
+    menu.querySelector(':scope > [data-account-api]')?.remove();
+    const tabs={};const panels={usage,settings};
+    for(const [name,label] of [['usage','用量'],['settings','设置']]){
       const button=el(nav,'button',label);button.id='whale-tab-'+name;button.dataset.page=name;button.setAttribute('role','tab');button.setAttribute('aria-controls','whale-page-'+name);button.onclick=()=>select(name);tabs[name]=button;
       panels[name].id='whale-page-'+name;panels[name].setAttribute('role','tabpanel');panels[name].setAttribute('aria-labelledby',button.id);
     }
     nav.addEventListener('keydown',event=>{
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-      const keys=Object.keys(tabs),current=keys.indexOf(page);const next=event.key==='Home'?0:event.key==='End'?2:(current+(event.key==='ArrowRight'?1:2))%3;
+      const keys=Object.keys(tabs),current=keys.indexOf(page);const next=event.key==='Home'?0:event.key==='End'?keys.length-1:(current+(event.key==='ArrowRight'?1:-1)+keys.length)%keys.length;
       event.preventDefault();select(keys[next]);tabs[keys[next]].focus();
     });
     const finite=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0;
     const token=value=>finite(value)?value.toLocaleString()+' token':'暂无记录';
-    const date=value=>value&&Number.isFinite(new Date(value).getTime())?new Date(value).toLocaleString():'重置时间未知';
+    
     const money=(value,currency=balance?.currency||'USD')=>{
       if(typeof value!=='number'||!Number.isFinite(value))return '暂不可用';
       const converted=window.WhaleMoney.convert(value,currency);
@@ -136,18 +159,9 @@
     };
     function metric(parent,label,value){const box=el(parent,'div','','whale-metric');el(box,'span',label);el(box,'strong',value);return box;}
     function render(){
-      overviewData.replaceChildren();tokenUsage.replaceChildren();
+      apiData.replaceChildren();tokenUsage.replaceChildren();
       if(account.mode==='subscription'){
-        const sub=subscription.snapshot(),grid=el(overviewData,'div','','whale-quota-grid');
-        for(const w of sub.windows){
-          const box=el(grid,'section','','whale-quota-box');
-          el(box,'span',w.label);el(box,'strong','剩余 '+w.remainingText);
-          if(w.remainingPercent!==null){const progress=el(box,'progress');progress.max=100;progress.value=w.remainingPercent;progress.setAttribute('aria-label',w.label+'剩余');}
-          el(box,'small','重置：'+w.resetText);if(w.statusText)el(box,'small',w.statusText);
-          if(w.observedAt)el(box,'small','观测：'+date(w.observedAt));
-        }
-        if(sub.status!=='ready'||sub.scanLimited||sub.windows.some(w=>w.stale))el(overviewData,'p',sub.reason,'whale-dashboard-note');
-        metric(overviewData,'本轮已观测消耗',token(lastNotice?.tokens));
+        const sub=subscription.snapshot();
         const totals=sub.tokens;
         if(!account.pro)metric(tokenUsage,'滚动 5 小时',token(totals.last5Hours));metric(tokenUsage,'近 7 天',token(totals.total));
         for(const [key,label] of [['input','输入'],['output','输出'],['cachedInput','缓存输入'],['reasoningOutput','推理输出']])metric(tokenUsage,label,token(totals[key]));
@@ -155,13 +169,13 @@
         const details=el(tokenUsage,'button','查看订阅额度详情');details.onclick=()=>window.dispatchEvent(new Event('whale-open-insights'));
       }else{
         const view=window.WhaleBalanceView.describe(balance||{}),connection=balance?.connectionInfo;
-        if(connection?.name)el(overviewData,'p',connection.name+' · '+(connection.mode==='fixed'?'固定连接':'跟随 Codex'),'whale-connection-source');
-        el(overviewData,'span',view.label,'whale-dashboard-label').title=balance?.balanceLabel||view.label;
-        el(overviewData,'strong',view.message||money(view.balance),'whale-balance-number');
-        if(balance?.stale)el(overviewData,'p','上次成功数据，等待更新','whale-dashboard-note');
-        if(balance?.ok===false&&!view.message)el(overviewData,'p','暂时无法查询余额，请在设置中检查接口。','whale-dashboard-note');
-        metric(overviewData,'今日已观测消耗',view.canObserve?money(view.todayUsage):'金额未知');
-        metric(overviewData,'本轮已观测消耗',lastNotice?lastNotice.costState==='pending'?'待记账':lastNotice.costState==='unknown'?'金额未知':money(lastNotice.amount,lastNotice.currency):'暂无记录');
+        if(connection?.name)el(apiData,'p',connection.name+' · '+(connection.mode==='fixed'?'固定连接':'跟随 Codex'),'whale-connection-source');
+        el(apiData,'span',view.label,'whale-dashboard-label').title=balance?.balanceLabel||view.label;
+        el(apiData,'strong',view.message||money(view.balance),'whale-balance-number');
+        if(balance?.stale)el(apiData,'p','上次成功数据，等待更新','whale-dashboard-note');
+        if(balance?.ok===false&&!view.message)el(apiData,'p','暂时无法查询余额，请在设置中检查接口。','whale-dashboard-note');
+        metric(apiData,'今日已观测消耗',view.canObserve?money(view.todayUsage):'金额未知');
+        metric(apiData,'本轮已观测消耗',lastNotice?lastNotice.costState==='pending'?'待记账':lastNotice.costState==='unknown'?'金额未知':money(lastNotice.amount,lastNotice.currency):'暂无记录');
       }
     }
     async function refresh(manual=false){
@@ -181,9 +195,9 @@
     function select(next){
       if(!panels[next])return;page=next;
       for(const [key,panel] of Object.entries(panels)){panel.hidden=key!==page;tabs[key].setAttribute('aria-selected',String(key===page));tabs[key].tabIndex=key===page?0:-1;}
-      const api=account.mode==='api';usageArea.hidden=!api;fold.hidden=api;usage.querySelector('.fleet-mini')?.toggleAttribute('hidden',api);
+      const api=account.mode==='api';apiSummary.hidden=!api;usageArea.hidden=!api;fold.hidden=api;usage.querySelector('.fleet-mini')?.toggleAttribute('hidden',api);
       window.WhaleLegacyUsage.stop();
-      if(page==='usage')updateFleet();
+      if(!api)updateFleet();
       if(page==='usage'&&api&&menu.classList.contains('dshwv-menu-open'))window.WhaleLegacyUsage.start();
       scroll.scrollTop=0;render();window.WhaleRendering?.presentFor(100);
     }
@@ -200,7 +214,7 @@
     setInterval(()=>{if(wasOpen&&page!=='settings')refresh();},30000);
     // Moving existing nodes preserves all original handlers and values.
     if(originalControls.some(control=>!settings.contains(control)))throw Error('Dashboard lost an existing settings control');
-    select('overview');
+    select('usage');
   }
   if(document.readyState!=='complete')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

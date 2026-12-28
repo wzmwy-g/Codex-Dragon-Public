@@ -98,7 +98,7 @@
       const view = menu.querySelector('.dshwv-menuview');
       if (view) {
         const rows = [...view.children];
-        const groups = ['外观与位置', '声音与气泡', '用量与资源'].map(label => {
+        const groups = ['外观与位置', '声音与气泡', '币种与资源'].map(label => {
           const group = document.createElement('details'); group.className = 'whale-menu-group';
           text(group, 'summary', label); view.append(group); return group;
         });

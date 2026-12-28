@@ -183,3 +183,42 @@ html.desktop .fleet-mini .fleet-heading button{padding:3px 7px;background:#f2f5f
 html.desktop .whale-dashboard .whale-account-menu>strong{margin-bottom:7px}
 html.desktop .whale-dashboard .whale-account-menu{padding-bottom:5px}
 html.desktop .whale-dashboard-tabs{margin-bottom:10px}
+
+/* Compact settings inside the original bubble. */
+html.desktop .whale-settings-page{color:#263653;--soft-line:#e9eef5}
+html.desktop .whale-settings-page .pro-toggle,
+html.desktop .whale-settings-page>details>summary{display:flex;align-items:center;gap:11px;min-height:51px;margin:0;padding:8px 6px;font:600 13px/1.4 "Segoe UI","Microsoft YaHei",sans-serif;color:#263653;list-style:none;cursor:pointer}
+html.desktop .whale-settings-page .pro-toggle{background:linear-gradient(100deg,#eff2ff,#f0f7fb);padding:10px 13px 10px 8px;border-radius:12px}
+.whale-settings-page .pro-toggle i{margin-left:auto}
+.whale-settings-page :is(.pro-toggle,summary)>svg{width:30px;height:30px;box-sizing:border-box;padding:6px;flex:none;fill:none;stroke:#536cb4;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;background:#eff3fc;border-radius:9px}
+.whale-settings-page .pro-toggle svg{background:white;stroke:#4359bb}
+.whale-settings-page .fleet-pair summary svg{background:#e2f6f1;stroke:#148377}
+.whale-settings-page .whale-menu-group+.whale-menu-group summary svg{background:#fff1e5;stroke:#bc722c}
+.whale-settings-page .whale-menu-group+.whale-menu-group+.whale-menu-group summary svg{background:#f2edff;stroke:#8861bc}
+html.desktop .whale-settings-page>details{margin:0;padding:0;border:0;border-bottom:1px solid var(--soft-line)}
+html.desktop .whale-settings-page>details.fleet-pair{margin:3px 0 14px;padding-bottom:3px;border-bottom:0}
+html.desktop .whale-settings-page>details>summary:after{content:"";width:6px;height:6px;transform:rotate(-45deg);border:solid #8291af;border-width:0 1.5px 1.5px 0;margin:0 5px 0 auto}
+html.desktop .whale-settings-page>details[open]>summary:after{transform:rotate(45deg)}
+html.desktop .whale-settings-page>details.fleet-pair>summary:after{margin-left:1px}
+.sync-badge{margin-left:auto;font-size:11px;font-weight:500;color:#758198}
+.sync-badge[data-tone=on]{color:#137968}
+.sync-badge[data-tone=warn]{color:#ae5319}
+.sync-badge:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:2px}
+html.desktop .whale-settings-page>details[open]{padding-bottom:10px}
+html.desktop .whale-settings-page .dshwv-menu-row{display:flex;align-items:center;gap:8px;min-height:34px;margin:0 5px;padding:5px 2px;font-size:12px;color:#405372;flex-wrap:wrap}
+html.desktop .whale-settings-page .dshwv-menu-row>:first-child{margin-right:auto}
+html.desktop .whale-settings-page input[type=range]{accent-color:#4863b7;max-width:66%}
+html.desktop .whale-settings-page .dshwv-menu-row input[type=checkbox]{appearance:none;flex:none;width:29px;height:17px;border:0;border-radius:16px;background:#c2cdde;cursor:pointer;position:relative}
+html.desktop .whale-settings-page input[type=checkbox]:checked{background:#4864b9}
+html.desktop .whale-settings-page .dshwv-menu-row input[type=checkbox]:before{content:"";position:absolute;top:3px;left:3px;width:11px;height:11px;background:white;border-radius:50%}
+html.desktop .whale-settings-page input[type=checkbox]:checked:before{transform:translateX(12px)}
+html.desktop .whale-settings-page .fleet-pair label{display:grid;grid-template-columns:91px 1fr;align-items:center;gap:4px;margin:5px 3px;color:#50617d}
+html.desktop .whale-settings-page .fleet-pair input{margin:0;padding:8px 9px;border-color:#dde4ef;background:#f8fafd;color:#243957}
+.fleet-pair p:empty{display:none}
+html.desktop .fleet-pair .fleet-line{justify-content:flex-start;margin:13px 3px 0;gap:7px}
+html.desktop .fleet-pair .fleet-line button{padding:8px 10px}
+html.desktop .fleet-pair .fleet-line button:first-child{background:#435cae;color:white}
+html.desktop .fleet-pair .fleet-line button:last-child{background:transparent;color:#9c5a38;margin-left:auto}
+html.desktop .whale-settings-page .pro-toggle i{box-sizing:border-box;width:36px;height:21px;flex:none}
+html.desktop .whale-settings-page .pro-toggle[aria-checked=true] i:before{transform:translateX(15px)}
+html.desktop .whale-settings-page .dshwv-menu-row input[type=checkbox]:checked{background:#4864b9}
