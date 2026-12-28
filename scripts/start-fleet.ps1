@@ -7,7 +7,13 @@ if (!(Test-Path -LiteralPath $exe)) {
   & node (Join-Path $PSScriptRoot 'install-desktop.mjs')
   if ($LASTEXITCODE) { throw 'Electron install failed' }
 }
-@{ enabled=$true; mode='follow-codex'; pluginRoot=$root; electronPath=$exe } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dir 'follow-config.json') -Encoding UTF8
+$configPath = Join-Path $dir 'follow-config.json'
+$mode = 'follow-codex'
+if (Test-Path -LiteralPath $configPath) {
+  $previous = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
+  if ($previous.mode -eq 'standalone') { $mode = 'standalone' }
+}
+@{ enabled=$true; mode=$mode; pluginRoot=$root; electronPath=$exe; loginFolder=[Environment]::GetFolderPath('Startup') } | ConvertTo-Json | Set-Content -LiteralPath $configPath -Encoding UTF8
 $script = Join-Path $root 'desktop\supervisor.ps1'
 & $script -DataDir $dir -Stop
 Start-Sleep -Seconds 1

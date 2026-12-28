@@ -82,6 +82,7 @@
       text(follow,'strong','跟随 Codex');text(follow,'i','');
       const paint=mode=>follow.setAttribute('aria-checked',String(mode==='follow-codex'));
       paint(window.whaleDesktop.platform==='linux'?'standalone':'follow-codex');
+      if(window.whaleDesktop.platform==='win32')follow.title='登录 Windows 后自动等待 Codex，关闭后切换到独立桌面并取消登录启动';
       follow.disabled=window.whaleDesktop.platform==='linux';
       window.addEventListener('whale-desktop-mode',e=>paint(e.detail));
       follow.onclick=async()=>{

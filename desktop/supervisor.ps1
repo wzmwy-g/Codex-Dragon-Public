@@ -1,7 +1,12 @@
-﻿param([string]$DataDir, [switch]$Probe, [switch]$Stop, [switch]$Hit, [int]$X, [int]$Y)
+﻿param([string]$DataDir, [switch]$Login, [switch]$Probe, [switch]$Stop, [switch]$Hit, [int]$X, [int]$Y)
 $ErrorActionPreference = 'Stop'
 if (!$DataDir) { $whaleCodex = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $env:USERPROFILE '.codex' }; $DataDir = if ($env:WHALE_HOME) { $env:WHALE_HOME } else { Join-Path $whaleCodex 'whale-widget' } }
 $DataDir = [IO.Path]::GetFullPath($DataDir)
+if ($Login) {
+    $loginConfig = Get-Content -LiteralPath (Join-Path $DataDir 'follow-config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    if (!$loginConfig.enabled -or $loginConfig.mode -ne 'follow-codex' -or $loginConfig.pluginRoot -ne (Split-Path $PSScriptRoot)) { return }
+    $env:WHALE_HOME = $DataDir
+}
 $whaleHasher = [Security.Cryptography.SHA256]::Create()
 $whaleHash = [BitConverter]::ToString($whaleHasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($DataDir.ToLowerInvariant()))).Replace('-', '').Substring(0,24)
 $whaleHasher.Dispose()
@@ -25,7 +30,7 @@ $whaleSequence = 0
 $whaleStateFile = Join-Path $DataDir 'supervisor-state.json'
 $whaleParentPid = (Get-CimInstance Win32_Process -Filter ('ProcessId=' + $PID)).ParentProcessId
 @{ pid=$PID; parentPid=$whaleParentPid; consoleAttached=[WhaleWindows]::HasConsole(); startedAt=[DateTime]::UtcNow.ToString('o'); host='PowerShell' } | ConvertTo-Json | Set-Content -LiteralPath $whaleStateFile -Encoding utf8
-function Read-WhaleJson([string]$File) { try { if (Test-Path -LiteralPath $File) { Get-Content -LiteralPath $File -Raw | ConvertFrom-Json } else { @{} } } catch { @{} } }
+function Read-WhaleJson([string]$File) { try { if (Test-Path -LiteralPath $File) { Get-Content -LiteralPath $File -Raw -Encoding UTF8 | ConvertFrom-Json } else { @{} } } catch { @{} } }
 function Send-WhaleHost($State) {
     $whalePipeClient = $null; $whaleWriter = $null; $whaleReader = $null
     try {

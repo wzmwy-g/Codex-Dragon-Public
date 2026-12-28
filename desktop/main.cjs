@@ -346,6 +346,13 @@ else {
   app.on('second-instance', show);
   app.whenReady().then(async () => {
     markStartup('appReady');
+    if (process.platform === 'win32' && !fixture) {
+      const config = read(path.join(dataDir, 'follow-config.json'));
+      if (config.loginFolder) {
+        try { require('./login-start.cjs')(shell, config.loginFolder, dataDir, desktopMode === 'follow-codex'); }
+        catch (error) { dialog.showErrorBox('小龙娘自动跟随', 'Windows 登录启动项设置失败：' + error.message); }
+      }
+    }
     if (!fixture) require('./fleet/main.cjs')(isMainFrame);
     const { createDispatcher, UI_ORIGIN } = await import(pathToFileURL(path.join(root, 'runtime', 'dispatcher.mjs')));
     const { startBridge } = await import(pathToFileURL(path.join(root, 'runtime', 'bridge.mjs')));
@@ -564,8 +571,21 @@ function setMode(mode) {
   if (mode === 'follow-codex' && typeof isLinux !== 'undefined' && isLinux) return false;
   if (!['standalone', 'follow-codex'].includes(mode)) return false;
   if (desktopMode === mode) { window.webContents.send(modePending ? 'whale-desktop-mode-changing' : 'whale-desktop-mode', mode); return true; }
+  const configFile = path.join(dataDir, 'follow-config.json');
+  const config = read(configFile);
+  const register = value => {
+    if (config.loginFolder && !fixture && process.platform === 'win32')
+      require('./login-start.cjs')(shell, config.loginFolder, dataDir, value === 'follow-codex');
+  };
+  try {
+    register(mode);
+    save(configFile, { ...config, mode });
+  } catch {
+    try { register(desktopMode); } catch {}
+    return false;
+  }
   window.webContents.send('whale-desktop-mode-changing', mode);
-  save(path.join(dataDir, 'follow-config.json'), { ...read(path.join(dataDir, 'follow-config.json')), mode }); desktopMode = mode; desktopBoundsApplied = false;
+  desktopMode = mode; desktopBoundsApplied = false;
   appliedBounds = ''; appliedNativeSize = '';
   if (!isMac && !fixture) {
     // Native ownership must finish changing before Electron changes geometry.
