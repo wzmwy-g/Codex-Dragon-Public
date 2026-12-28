@@ -9,6 +9,8 @@ for (const eventName of ['click', 'auxclick']) document.addEventListener(eventNa
 contextBridge.exposeInMainWorld('whaleDesktop', {
   fleet: (action,args) => ipcRenderer.invoke('usage-action',action,args),
   onFleet: callback => ipcRenderer.on('fleet-refresh',()=>callback()),
+  petStyle:process.argv.find(v=>v.startsWith('--pet-style='))?.split('=')[1] || '',
+  setPetStyle:value=>ipcRenderer.send('whale-style',value),
   platform: process.platform,
   supportsWindowShape: process.platform === 'win32' || process.platform === 'linux',
   ready: () => ipcRenderer.send('whale-ready'),

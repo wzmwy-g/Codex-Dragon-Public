@@ -63,6 +63,11 @@ let appliedNativeSize = '';
 const stateFile = path.join(dataDir, 'ui-state.json');
 const read = (f, fallback = {}) => { try { return JSON.parse(fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '')); } catch { return fallback; } };
 const save = (file, value) => { const temp = file + '.' + process.pid + '.tmp'; fs.writeFileSync(temp, JSON.stringify(value, null, 2)); fs.renameSync(temp, file); };
+const styleFile=path.join(dataDir,'widget-style.json');
+const hasDragon=!fixture && fs.existsSync(path.join(root,'assets','dragon-codex.png'));
+let dragonStyle=hasDragon && read(styleFile).style!=='dsh';
+const mascot=()=>dragonStyle?'小龙娘':'小鲸鱼';
+const mascotIcon=()=>nativeImage.createFromPath(path.join(root,'assets',dragonStyle?'dragon-codex.png':'DSniang1.png')).resize({width:24,height:24});
 let desktopMode = isLinux || read(path.join(dataDir, 'follow-config.json')).mode === 'standalone' ? 'standalone' : 'follow-codex';
 let desktopBoundsApplied = false, modePending = false;
 let recoveryAttempts = 0, recoveryTimer = null, readyTimer = null;
@@ -247,7 +252,7 @@ async function showStatusDialog() {
   await dialog.showMessageBox({
     type: 'info',
     title: '挂件运行状态',
-    message: 'API 余额小鲸鱼',
+    message: mascot(),
     detail: lines.join('\n'),
     buttons: ['关闭'],
   });
@@ -362,7 +367,7 @@ else {
     // native occlusion calculation even while its opaque pixels accept clicks.
     // Keep normal activation: Chromium's non-client handler consumes the first
     // mouse down (MA_NOACTIVATEANDEAT) when CanActivate/focusable is false.
-    window = new BrowserWindow({ ...area, ...(isMac ? { acceptFirstMouse: true } : { type: 'toolbar' }), transparent: true, frame: false, thickFrame: false, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#00000000', hasShadow: false, skipTaskbar: true, show: false, title: 'API 余额小鲸鱼', webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', additionalArguments: fixture ? ['--whale-render-test'] : [] } });
+    window = new BrowserWindow({ ...area, ...(isMac ? { acceptFirstMouse: true } : { type: 'toolbar' }), transparent: true, frame: false, thickFrame: false, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: '#00000000', hasShadow: false, skipTaskbar: true, show: false, title: mascot(), webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required', additionalArguments: fixture ? ['--whale-render-test'] : hasDragon ? ['--pet-style='+(dragonStyle?'codex':'dsh')] : [] } });
     if (usesWindowShape) applyWindowShape(EMPTY_SHAPE);
     if (isMac) {
       if (app.dock) app.dock.hide();
@@ -418,6 +423,11 @@ else {
     window.webContents.setWindowOpenHandler(({ url }) => { openWebLink(url).catch(() => {}); return { action: 'deny' }; });
     window.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(UI_ORIGIN + '/')) event.preventDefault(); });
     session.defaultSession.setPermissionRequestHandler((_web, _permission, callback) => callback(false));
+    ipcMain.on('whale-style',(event,style)=>{
+      if(!isMainFrame(event)||!hasDragon||!['codex','dsh'].includes(style))return;
+      save(styleFile,{style});dragonStyle=style==='codex';
+      window.setTitle(mascot());tray?.setImage(mascotIcon());updateTray();
+    });
     ipcMain.on('whale-storage', event => { event.returnValue = acceptsWindowMessage(window,event,quitting) ? values() : {}; });
     ipcMain.on('whale-save-storage', (event, input) => { if (acceptsWindowMessage(window,event,quitting)) storeValues(input); });
     ipcMain.handle('whale-hotkey-get', event => {
@@ -474,8 +484,8 @@ else {
     }, 100) : null;
     app.once('will-quit', () => { clearInterval(surfacePoll); surfaceGuard.dispose(); });
     app.once('will-quit', () => clearInterval(cursorPoll));
-    const icon = nativeImage.createFromPath(path.join(root, 'assets', 'DSniang1.png')).resize({ width: 24, height: 24 });
-    try { tray = new Tray(icon); tray.setToolTip('API 余额小鲸鱼 · 跟随 Codex'); updateTray(); tray.on('double-click', toggle); }
+    const icon = mascotIcon();
+    try { tray = new Tray(icon); tray.setToolTip(mascot()+' · 跟随 Codex'); updateTray(); tray.on('double-click', toggle); }
     catch (error) { if (!isLinux) throw error; diagnose('linux-tray-unavailable'); }
     hotkeys = createHotkeyController({ globalShortcut, toggle, file: path.join(dataDir, 'hotkey-settings.json') });
     hotkeys.initialize();
@@ -567,9 +577,9 @@ function setMode(mode) {
 }
 function updateTray() {
   if (!tray) return;
-  tray.setToolTip('API 余额小鲸鱼 · ' + (desktopMode === 'standalone' ? '独立桌面' : '跟随 Codex'));
+  tray.setToolTip(mascot()+' · ' + (desktopMode === 'standalone' ? '独立桌面' : '跟随 Codex'));
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: '显示 / 隐藏小鲸鱼', click: toggle }, { label: '恢复显示小鲸鱼', click: show },
+    { label: '显示 / 隐藏'+mascot(), click: toggle }, { label: '恢复显示'+mascot(), click: show },
     { label: '进入桌面', type: 'radio', checked: desktopMode === 'standalone', click: () => setMode('standalone') },
     { label: isLinux ? '跟随 Codex（Linux 后续支持）' : '跟随 Codex', type: 'radio', enabled: !isLinux, checked: desktopMode === 'follow-codex', click: () => setMode('follow-codex') },
     { label: '刷新余额', click: () => sendCommand('balance') }, { label: '查看用量记录', click: () => sendCommand('usage') },

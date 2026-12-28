@@ -1,3 +1,19 @@
+# Codex 小龙娘
+
+<img src="assets/dragon-codex.png" alt="Codex 小龙娘" width="160">
+
+紫白色的 Codex 订阅用量挂件，默认跟随 Codex。点击角色查看周额度、今日 Token 和本机占比。点菜单打开用量或设置。
+
+**Windows 快速启动**　安装 Node.js 24 和 npm 后，下载本仓库 main 分支的 ZIP，完整解压到固定目录，打开 Codex，运行「启动小鲸鱼同步版.cmd」。首次启动会下载 Electron。
+
+**切换样式**　设置 → 资源 → 资源管理 → 管理。选择 Codex（小龙娘）或 DSH（小鲸鱼），自动切换默认角色和配色。自定义角色仍保存在本机。样式和订阅/API 计费模式相互独立。
+
+**多设备**　默认只在本地统计。需要跨设备汇总时，请按[配对说明](FLEET.md)配置自己的专用私有仓库。今日已用按北京时间自然日累加 Token。本机占比按已同步设备的标准估算积分计算。
+
+本分支基于 [Codex Whale](https://github.com/Yang-huai406/Codex-Whale-Public) 改造。下方保留上游版本说明和署名。上游 Release 不含本分支的龙娘和多设备改动。
+
+---
+
 # API 余额小鲸鱼 · Codex-v0.4.1
 
 跟随 Codex 窗口显示 API 余额、账户已观测消费和本机 token，也可查看 Codex 订阅额度快照，或作为独立桌面挂件使用。支持角色与动图、共享后续气泡、音效、快捷键、位置记忆和本地素材工坊。

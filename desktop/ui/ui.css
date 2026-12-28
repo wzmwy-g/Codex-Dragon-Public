@@ -258,3 +258,39 @@ html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row>button:first
 html.desktop .whale-settings-page .whale-menu-group select{width:auto;max-width:66%;margin:0}
 html.desktop .whale-settings-page :is(input[type=number],input[type=text],input[type=password]){border:1px solid #dce4f0;border-radius:var(--control-radius);background:#f8fafd;color:#243957;min-height:var(--control-height);font-size:12px}
 html.desktop .whale-settings-page input[type=number]{width:60px;padding:4px 6px}
+
+/* Built-in character styles. Both choices share the same layout and controls. */
+.pet-styles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:5px 1px 15px}
+.pet-styles button{--ink:#8052b0;--paper:#f4edff;position:relative;display:grid;grid-template-columns:46px 1fr;grid-template-rows:1fr 1fr;gap:0 8px;align-items:center;min-width:0;padding:8px 8px 0 0;background:white;color:var(--ink);border:1px solid #e5dfea;border-radius:12px;overflow:hidden;text-align:left;cursor:pointer}
+.pet-styles button[data-style=dsh]{--ink:#405ca8;--paper:#eef4ff}
+.pet-styles button:is(:hover,[aria-pressed=true]){background:var(--paper);border-color:var(--ink)}
+.pet-styles button[aria-pressed=true]:after{content:"✓";position:absolute;right:5px;top:3px;font-weight:bold}
+.pet-styles img{grid-row:1/3;width:46px;align-self:end}
+.pet-styles strong{font:600 13px "Segoe UI",sans-serif}
+.pet-styles span{align-self:start;font-size:11px}
+html.desktop[data-pet=codex]{
+ --iris:#7950b5;--plum:#4b326e;--mist:#f4effb;--edge:#e7def3;--hint:#826c99;
+ accent-color:var(--iris)
+}
+html.desktop[data-pet=codex] .dshwv-pop svg :is(.dshwv-bshape,.dshwv-b1,.dshwv-b2){stroke:#745199;fill:#fff}
+html.desktop[data-pet=codex] .dshwv-menu-btn{background:#fff!important;border-color:#baa0dc!important}
+html.desktop[data-pet=codex] .dshwv-menu-btn span{background:var(--iris)!important}
+html.desktop[data-pet=codex] :is(.whale-dashboard,.dshwv-rescard,.whale-v3-dialog,.dshwv-bubcard,.dshwv-rolelist){background:white!important;border-color:var(--edge)!important;color:var(--plum)!important;box-shadow:0 5px 16px #59367724}
+html.desktop[data-pet=codex] :is(.whale-account-menu,.whale-settings-page>details>summary,.fleet-mini,.fleet-focus,.fleet-range select,.fleet-device summary,.dshwv-restitle,.dshwv-rescat,.whale-v3-dialog h2){color:var(--plum)!important}
+html.desktop[data-pet=codex] :is(.whale-account-menu [role=group],.fleet-tabs,.fleet-track,.dshwv-roleitem-cur,.fleet-device small,.fleet-mini .fleet-heading button){background:var(--mist)!important}
+html.desktop[data-pet=codex] :is(.whale-account-menu button[aria-pressed=true],.whale-dashboard-tabs button[aria-selected=true],.fleet-tabs button[aria-pressed=true],.fleet-mini .fleet-range button,.fleet-mini .fleet-heading button,.sync-badge[data-tone=on],.fleet-ring strong,.fleet-device small,.fleet-fold summary){color:var(--iris)!important;border-color:var(--iris)}
+html.desktop[data-pet=codex] :is(.whale-dashboard-tabs,.whale-settings-page>details,.fleet-mini,.whale-metric){border-color:var(--edge)}
+html.desktop[data-pet=codex] :is(.pro-toggle,.fleet-focus){background:linear-gradient(112deg,#f1e9ff,#fcf6ff);color:var(--plum);border-color:var(--edge)}
+html.desktop[data-pet=codex] .fleet-ring{background:conic-gradient(var(--iris) var(--left),#e6ddf2 0)}
+html.desktop[data-pet=codex] .fleet-ring:before{background:white}
+html.desktop[data-pet=codex] :is(.fleet-focus span,.fleet-focus small,.fleet-device span,.whale-dashboard-tabs button,.fleet-tabs button,.whale-account-menu [role=group] button,.whale-settings-page .dshwv-menu-row){color:var(--hint)}
+html.desktop[data-pet=codex] .whale-settings-page :is(.pro-toggle,summary)>svg{background:#f2eaff;stroke:var(--iris)}
+html.desktop[data-pet=codex] .whale-settings-page .pro-toggle svg{background:white}
+html.desktop[data-pet=codex] .whale-settings-page :is(.pro-toggle[aria-checked=true] i,input[type=checkbox]:checked){background:var(--iris)}
+html.desktop[data-pet=codex] .whale-settings-page input[type=range]{accent-color:var(--iris)}
+html.desktop[data-pet=codex] :is(.whale-settings-page,.whale-v3-dialog){--soft-line:var(--edge);--control-bg:var(--mist);--control-ink:var(--iris);--control-hover:#e8dbfa}
+html.desktop[data-pet=codex] .whale-settings-page .fleet-pair .fleet-line button:first-child{--control-bg:var(--iris);--control-hover:#68429f;--control-ink:white}
+html.desktop[data-pet=codex] :is(.dshwv-resnm,.dshwv-resclose,.dshwv-rolename,.dshwv-usage-card .dshwv-restitle){color:var(--plum)}
+html.desktop[data-pet=codex] :is(.dshwv-resmeta,.dshwv-rescat){color:var(--hint)}
+html.desktop[data-pet=codex] .dshwv-restag-built{background:#ede2fa;color:#7242a4;border-color:#e1cfef}
+html.desktop[data-pet=codex] .dshwv-rescat:after{background:var(--edge)}

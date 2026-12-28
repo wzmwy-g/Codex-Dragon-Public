@@ -18,7 +18,35 @@
     var whaleMoneyTemplates = new WeakMap();
     var BALANCE_URL = '/dsh-whale/balance.json';
     var SIZE_URL = '/dsh-whale/size.json';
-    var IMG_URL = '/dsh-whale/image.png?v=2';
+    var skin=window.whaleDesktop?.petStyle || 'dsh';
+    var petName=function(){return skin==='codex'?'小龙娘':'小鲸鱼'};
+    var petUrl=function(style){return '/dsh-whale/image.png?skin='+style};
+    var IMG_URL=petUrl(skin);
+    document.documentElement.dataset.pet=skin;
+    function skinRoles(roles){
+      return roles.map(r=>r.id==='default'?Object.assign({},r,{name:petName(),url:IMG_URL}):r);
+    }
+    function stylePicker(wrap){
+      if(!window.whaleDesktop?.petStyle)return;
+      var section=document.createElement('section');section.className='pet-styles';
+      section.setAttribute('aria-label','样式');
+      for(const style of ['codex','dsh']){
+        const b=document.createElement('button'),pic=document.createElement('img'),label=document.createElement('strong'),sub=document.createElement('span');
+        b.type='button';b.dataset.style=style;b.setAttribute('aria-pressed',String(style===skin));
+        pic.src=petUrl(style);pic.alt='';label.textContent=style==='codex'?'Codex':'DSH';
+        sub.textContent=style==='codex'?'小龙娘':'小鲸鱼';b.append(pic,label,sub);
+        b.onclick=async function(){
+          const nextName=style==='codex'?'小龙娘':'小鲸鱼';
+          if(!await applyRole('default',nextName,petUrl(style)))return;
+          skin=style;IMG_URL=petUrl(style);document.documentElement.dataset.pet=skin;
+          roleList=skinRoles(roleList);renderRolePanel();hideBubble();
+          window.whaleDesktop.setPetStyle(style);
+          window.dispatchEvent(new Event('whale-style-change'));resManagerRender();
+        };
+        section.appendChild(b);
+      }
+      wrap.appendChild(section);
+    }
     var GIF_URL = '/dsh-whale/rua.gif';
     var BUBBLE_URL = '/dsh-whale/bubble.json';
     var assetWarnings = Object.create(null);
@@ -66,6 +94,9 @@
     img.className = 'dshwv-img';
     var initRoleUrl = IMG_URL;
     try {
+      if(window.whaleDesktop?.petStyle && !localStorage.getItem('dshw-style-ready')){
+        localStorage.setItem('dshw-style-ready','1');localStorage.setItem('dshw-role','default');
+      }
       var initRoleId = localStorage.getItem('dshw-role') || '';
       if (initRoleId && initRoleId !== 'default') initRoleUrl = '/dsh-whale/role-image.png?id=' + encodeURIComponent(initRoleId);
     } catch (err) {}
@@ -644,7 +675,7 @@
     roleBtn.title = '选择角色';
     var roleBtnLabel = document.createElement('span');
     roleBtnLabel.className = 'dshwv-btnlabel';
-    roleBtnLabel.textContent = '小鲸鱼';
+    roleBtnLabel.textContent = petName();
     roleBtn.appendChild(roleBtnLabel);
     var rolePanel = document.createElement('div');
     rolePanel.className = 'dshwv-rolelist';
@@ -823,7 +854,7 @@
     menuHideToggle.type = 'checkbox';
     menuHideToggle.className = 'dshwv-check';
     menuHideToggle.checked = false;
-    menuHideToggle.title = '启用后隐藏挂件上的菜单按钮;右键小鲸鱼可唤出菜单(位置不变)';
+    menuHideToggle.title = '启用后隐藏挂件上的菜单按钮;右键角色可唤出菜单(位置不变)';
     menuHideToggle.addEventListener('change', function () {
       setMenuBtnHide(menuHideToggle.checked);
     });
@@ -1161,7 +1192,7 @@
       usagePanel.innerHTML = '';
       var subTitle = document.createElement('div');
       subTitle.className = 'dshwv-usage-subtitle';
-      subTitle.textContent = '- = 小鲸鱼记账 = -';
+      subTitle.textContent = '- = 用量记账 = -';
       usagePanel.appendChild(subTitle);
       buildUsageSettingsArea();
       usageMainEl = document.createElement('div');
@@ -1846,7 +1877,7 @@
         r = roleList[i];
         break;
       }
-      showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认小鲸鱼。', function () {
+      showConfirm('确定删除角色「' + (r ? r.name : id) + '」吗？\n若该角色正被使用,将自动回退默认角色。', function () {
         try {
           fetch('/dsh-whale/role-delete.json', {
             method: 'POST',
@@ -1861,9 +1892,9 @@
           }).then(function (d) {
           requireSaved(d);
             if (d && d.ok && Array.isArray(d.roles)) {
-              roleList = d.roles;
+              roleList = skinRoles(d.roles);
               renderRolePanel();
-              if (currentRole && currentRole.id === id) applyRole('default', '小鲸鱼', IMG_URL);
+              if (currentRole && currentRole.id === id) applyRole('default', petName(), IMG_URL);
               openResManager();
             }
           }).catch(assetFailure);
@@ -1966,6 +1997,8 @@
     function resRenderData(wrap, roles, bubbleImgs, audio) {
       try {
         wrap.innerHTML = '';
+        stylePicker(wrap);
+        roles=skinRoles(roles);
         var catImg = document.createElement('div');
         catImg.className = 'dshwv-rescat';
         catImg.textContent = '图片';
@@ -7443,7 +7476,7 @@
         }).then(function (d) {
           requireSaved(d);
           if (d && d.ok && Array.isArray(d.roles)) {
-            roleList = d.roles;
+            roleList = skinRoles(d.roles);
             renderRolePanel();
             var newest = null;
             for (var i = 0; i < roleList.length; i++) {
@@ -8902,6 +8935,7 @@
       }
       var copies = (Array.isArray(mods) ? mods : []).map(function (original) {
         var copy = bubbleCloneModule(original);
+        if(skin==='codex' && /^#(?:203170|536ba9|354f90)$/i.test(copy.color||''))copy.color=copy.bold?'#512f79':'#79549f';
         if (copy.type === 'random') copy._lastPick = remember && original && typeof original === 'object' ? bubblePreviousPicks.get(original) : undefined;
         var content = bubbleRowContentOf(copy, subscriptionSnapshot);
         if (remember && copy.type === 'random' && original && typeof original === 'object') bubblePreviousPicks.set(original, copy._lastPick);
@@ -9782,7 +9816,7 @@
     var ROLE_URL = '/dsh-whale/roles.json';
     var currentRole = {
       id: 'default',
-      name: '小鲸鱼',
+      name: petName(),
       url: IMG_URL
     };
     var roleList = [];
@@ -9794,11 +9828,11 @@
       try { failedId = localStorage.getItem('dshw-role') || failedId; } catch (err) {}
       if (failedId && failedId !== 'default') badRoleIds[failedId] = true;
       if (new URL(img.currentSrc || img.src, location.href).href === new URL(IMG_URL, location.href).href) {
-        assetNotice('内置小鲸鱼图片加载失败，请重启挂件或重新安装');
+        assetNotice('内置角色图片加载失败，请重启挂件或重新安装');
         return;
       }
       fallbackInProgress = true;
-      applyRole('default', '小鲸鱼', IMG_URL, true);
+      applyRole('default', petName(), IMG_URL, true);
     }
     window.addEventListener('whale-role-fallback', recoverBrokenRole);
     function loadRoles() {
@@ -9809,7 +9843,7 @@
           return r.json();
         }).then(function (d) {
           if (!d || !d.ok || !Array.isArray(d.roles)) return;
-          roleList = d.roles;
+          roleList = skinRoles(d.roles);
           assetWarning(d);
           renderRolePanel();
           if (fallbackInProgress) return;
@@ -9827,7 +9861,7 @@
           if (found && !badRoleIds[found.id]) {
             if (currentRole.id !== found.id) applyRole(found.id, found.name, found.url); else renderRolePanel();
           } else if (saved && saved !== 'default') {
-            applyRole('default', '小鲸鱼', IMG_URL);
+            applyRole('default', petName(), IMG_URL);
           }
         }).catch(function () {});
       } catch (err) {}
@@ -9952,13 +9986,13 @@
         WhaleRendering.presentFor(200);
         delete badRoleIds[id];
         fallbackInProgress = false;
-        if (isFallback) assetNotice('原角色图片无法显示，已切回小鲸鱼；可在角色菜单重新选择');
+        if (isFallback) assetNotice('原角色图片无法显示，已切回默认角色；可在角色菜单重新选择');
         return true;
       }).catch(function () {
         if (generation !== roleLoadGeneration) return false;
         badRoleIds[id] = true;
         fallbackInProgress = false;
-        assetNotice(isFallback ? '内置小鲸鱼图片加载失败，请重启挂件或重新安装' : '角色图片无法读取，已保留原角色');
+        assetNotice(isFallback ? '内置角色图片加载失败，请重启挂件或重新安装' : '角色图片无法读取，已保留原角色');
         if (!isFallback) recoverBrokenRole();
         return false;
       });
@@ -10056,7 +10090,7 @@
         }).then(function (d) {
           requireSaved(d);
           if (d && d.ok && Array.isArray(d.roles)) {
-            roleList = d.roles;
+            roleList = skinRoles(d.roles);
             renderRolePanel();
           }
         }).catch(assetFailure);
@@ -10104,9 +10138,9 @@
           }).then(function (d) {
           requireSaved(d);
             if (d && d.ok && Array.isArray(d.roles)) {
-              roleList = d.roles;
+              roleList = skinRoles(d.roles);
               renderRolePanel();
-              if (currentRole.id === id) applyRole('default', '小鲸鱼', IMG_URL);
+              if (currentRole.id === id) applyRole('default', petName(), IMG_URL);
             }
           }).catch(assetFailure);
         } catch (err) { assetFailure(err); }
@@ -10356,7 +10390,7 @@
         }).then(function (d) {
           requireSaved(d);
           if (d && d.ok && Array.isArray(d.roles)) {
-            roleList = d.roles;
+            roleList = skinRoles(d.roles);
             renderRolePanel();
             var newest = null;
             for (var i = 0; i < roleList.length; i++) {

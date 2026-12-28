@@ -40,3 +40,7 @@ macOS 适配继续保留 [1llysviel 的 PR #128](https://github.com/MeteorNOX/De
 如有权利主张，请通过[本仓库 Issues](https://github.com/Yang-huai406/Codex-Whale-Public/issues)指出素材文件与依据，维护者按上述约定替换或移除。安全或个人信息问题按 [安全策略](../SECURITY.md) 使用适当渠道。
 
 本轮没有代用户联系第三方，也没有修改上游仓库；上游是否补充其 PROVENANCE.md 由其维护者另行处理。
+
+## Codex 小龙娘分支
+
+本分支新增 assets/dragon-codex.png，由用户提供龙娘参考图，结合上游挂件构图使用图像生成工具创作。经用户明确同意随本分支公开。保留上游小鲸鱼原图及其说明。

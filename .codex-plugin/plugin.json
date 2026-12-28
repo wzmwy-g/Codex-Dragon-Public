@@ -1,14 +1,14 @@
 {
   "name": "api-balance-whale",
   "version": "0.4.1",
-  "description": "API 余额与订阅用量小鲸鱼；支持 Windows/macOS、Linux X11 桌面预览、整轮用量提示、共享气泡、快捷键、角色与音效工坊。",
+  "description": "小龙娘与小鲸鱼双样式挂件；支持 Windows/macOS、Linux X11 桌面预览、整轮用量提示、共享气泡、快捷键、角色与音效工坊。",
   "author": {
     "name": "Yang-huai406",
     "url": "https://github.com/Yang-huai406"
   },
   "skills": "./skills/",
   "interface": {
-    "displayName": "API 余额小鲸鱼",
+    "displayName": "Codex 小龙娘",
     "shortDescription": "API 余额、订阅额度和整轮用量的桌面挂件，支持角色与音效自定义。",
     "longDescription": "保留 PR #128 macOS 支持；提供 API 余额、已观测消费、本机 token 和订阅额度快照。普通与 Ultra 主轮结束后统一提示，合并可可靠归属的子代理用量，晚到记录静默修订。API 与订阅共用后续气泡及模块库，支持快捷键配置、角色音效与本地工坊；Linux X11 为独立桌面预览，尚未实机验收。账户观测与模型价格估算不等同于精确逐请求账单。",
     "developerName": "Yang-huai406",
@@ -17,13 +17,13 @@
       "Interactive"
     ],
     "defaultPrompt": [
-      "显示 API 余额小鲸鱼",
+      "显示 Codex 小龙娘",
       "查看当前 API 余额与今日用量",
-      "检查小鲸鱼自动跟随状态"
+      "检查挂件自动跟随状态"
     ],
-    "brandColor": "#146B70",
-    "composerIcon": "./assets/DSniang1.png",
-    "logo": "./assets/DSniang1.png"
+    "brandColor": "#7950B5",
+    "composerIcon": "./assets/dragon-codex.png",
+    "logo": "./assets/dragon-codex.png"
   },
   "license": "MIT",
   "keywords": [

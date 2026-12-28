@@ -6,10 +6,13 @@
     const settings=menu.querySelector('.dshwv-menuview'),usageArea=menu.querySelector('.dshwv-usage-area'),header=menu.querySelector('.whale-account-menu');
     if(!settings||!usageArea||!header)return;
     const originalControls=[...settings.querySelectorAll('button,input,select,textarea')];
-    menu.classList.add('whale-dashboard');header.querySelector('strong').textContent='小鲸鱼';
+    menu.classList.add('whale-dashboard');const updateName=()=>{
+      const name=document.documentElement.dataset.pet==='codex'?'小龙娘':'小鲸鱼';
+      header.querySelector('strong').textContent=name;document.title=name;
+    };updateName();window.addEventListener('whale-style-change',updateName);
     let page='usage',generation=0,balance=null,lastNotice=null;
     const el=(parent,tag,value,cls)=>{const e=document.createElement(tag);if(value)e.textContent=value;if(cls)e.className=cls;parent.append(e);return e;};
-    const nav=el(menu,'nav','','whale-dashboard-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','小鲸鱼页面');header.after(nav);
+    const nav=el(menu,'nav','','whale-dashboard-tabs');nav.setAttribute('role','tablist');nav.setAttribute('aria-label','挂件页面');header.after(nav);
     const scroll=el(menu,'div','','whale-dashboard-scroll');
     const apiSummary=el(scroll,'section','','whale-apiSummary');
     const apiData=el(apiSummary,'div','','whale-apiSummary-data');
@@ -120,7 +123,7 @@
           switcher.onclick=()=>{byTokens=!byTokens;updateFleet()};
           const track=el(body,'div','','fleet-track');
           s.rows.forEach((r,i)=>{
-            const color=['#475eb8','#22a798','#eaa34b','#9670bf'][i%4];
+            const color=(document.documentElement.dataset.pet==='codex'?['#8b5ac8','#d596d6','#92678e','#a392dd']:['#475eb8','#22a798','#eaa34b','#9670bf'])[i%4];
             const base=byTokens?s.total:s.cost,share=base?(byTokens?r.total:r.credits)/base*100:0;
             const segment=el(track,'i');segment.style.width=share+'%';segment.style.background=color;
             const d=el(body,'details','','fleet-device'),row=el(d,'summary');
@@ -136,7 +139,7 @@
         }else note(body,'暂无记录');
         if(!s.last||s.status.includes('保留'))note(body,s.status);
       };
-      window.whaleDesktop.onFleet(updateFleet);updateFleet();
+      window.whaleDesktop.onFleet(updateFleet);window.addEventListener('whale-style-change',updateFleet);updateFleet();
     }
 
     const fold=el(usage,'details','','fleet-fold');el(fold,'summary','本机近 7 天明细');const tokenUsage=el(fold,'section','','whale-token-usage');
