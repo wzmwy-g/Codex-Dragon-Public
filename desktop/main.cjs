@@ -341,6 +341,7 @@ else {
   app.on('second-instance', show);
   app.whenReady().then(async () => {
     markStartup('appReady');
+    if (!fixture) require('./fleet/main.cjs')(isMainFrame);
     const { createDispatcher, UI_ORIGIN } = await import(pathToFileURL(path.join(root, 'runtime', 'dispatcher.mjs')));
     const { startBridge } = await import(pathToFileURL(path.join(root, 'runtime', 'bridge.mjs')));
     let testOptions = {};

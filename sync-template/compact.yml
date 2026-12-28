@@ -1,0 +1,39 @@
+name: Compact encrypted usage history
+on:
+  schedule:
+    - cron: "0 20 * * 6"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: whale-usage-compaction
+  cancel-in-progress: false
+jobs:
+  compact:
+    if: github.event.repository.private && github.event.repository.name == 'codex-usage-sync'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Keep the complete current tree on whale-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git
+          git config user.name whale-maintenance
+          git config user.email whale-maintenance@users.noreply.github.com
+          ref=refs/heads/whale-data
+          for attempt in 1 2 3; do
+            git fetch --no-tags --depth=1 origin "$ref"
+            old=$(git rev-parse FETCH_HEAD)
+            test "$(git show "$old:.whale-store")" = "whale-usage-v1"
+            tree=$(git rev-parse "$old^{tree}")
+            fresh=$(git commit-tree "$tree" -m "Weekly snapshot of all encrypted usage")
+            test "$(git rev-parse "$fresh^{tree}")" = "$tree"
+            if git push --force-with-lease="$ref:$old" origin "$fresh:$ref"; then exit 0; fi
+            sleep 5
+          done
+          exit 1

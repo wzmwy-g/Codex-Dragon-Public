@@ -7,6 +7,8 @@ for (const eventName of ['click', 'auxclick']) document.addEventListener(eventNa
   trustedClickAt = Date.now(); ipcRenderer.send('whale-user-gesture');
 }, true);
 contextBridge.exposeInMainWorld('whaleDesktop', {
+  fleet: (action,args) => ipcRenderer.invoke('usage-action',action,args),
+  onFleet: callback => ipcRenderer.on('fleet-refresh',()=>callback()),
   platform: process.platform,
   supportsWindowShape: process.platform === 'win32' || process.platform === 'linux',
   ready: () => ipcRenderer.send('whale-ready'),

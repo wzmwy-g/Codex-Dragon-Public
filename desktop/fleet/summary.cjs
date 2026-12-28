@@ -1,0 +1,50 @@
+const offset=28800000,day=86400000
+function periods(rows,mode,now){
+ const p=[]
+ if(mode===3){
+  for(const [t,,,,,reset,used] of rows){
+   if(!reset||reset<=t)continue
+   let v=p.at(-1)
+   if(!v||Math.abs(reset-v.end)>60000){
+    if(v)v.end=Math.min(v.end,t)
+    p.push(v={start:Math.max(Math.min(t,reset-7*day),p.at(-1)?.end||0),end:reset})
+   }
+   Object.assign(v,{end:reset,used,at:t,reset})
+  }
+  return p.reverse()
+ }
+ if(!rows.length)return []
+ for(let t=now;t>=rows[0][0];){
+  const d=new Date(t+offset)
+  d.setUTCHours(0,0,0,0)
+  if(mode===1)d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7)
+  if(mode===2)d.setUTCDate(1)
+  const start=+d-offset
+  if(mode===2)d.setUTCMonth(d.getUTCMonth()+1)
+  p.push({start,end:mode===2?+d-offset:start+(mode===1?7:1)*day})
+  t=start-1
+ }
+ return p
+}
+module.exports=function summarize(s,{mode=3,index=0}={}){
+ const entries=Object.entries(s.devices).map(([id,d])=>({...d,local:id===s.id,rows:Object.values(d.days).flat()})).sort((a,b)=>Number(b.local)-Number(a.local))
+ const all=entries.flatMap(d=>d.rows).sort((a,b)=>a[0]-b[0])
+ const list=periods(all,mode,Date.now())
+ index=Math.max(0,Math.min(list.length-1,index))
+ const period=list[index]
+ const rows=entries.map(d=>{
+  let input=0,cache=0,out=0,credits=0,missing=0
+  for(const [t,m,i,c,o] of d.rows){
+   if(!period||t<period.start||t>=period.end)continue
+   input+=i-c;cache+=c;out+=o
+   if(m==='gpt-6.3-astra')credits+=((i-c)*200+c*10+o*1000)/1e6
+   else missing+=i+o
+  }
+  return {...d,input,cache,out,credits,missing,total:input+cache+out}
+ })
+ const sum=k=>rows.reduce((a,b)=>a+b[k],0),total=sum('total'),cost=sum('credits')
+ const snap=mode===3?period:all.filter(r=>r[5]&&r[0]>=period?.start&&r[0]<period?.end).map(r=>({reset:r[5],used:r[6],at:r[0]})).at(-1)
+
+ return {status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
+}
+module.exports.periods=periods

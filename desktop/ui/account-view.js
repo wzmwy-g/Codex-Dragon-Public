@@ -38,7 +38,7 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = { validMode, windowText, tokenText, noticeText, quotaLabel, refreshMessage, bubbleModules, bubbleValues, defaultBubbleModules, turnNoticeModules };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const key = 'dshw-account-view';
-  let mode = 'api', switching = false;
+  let mode = window.whaleDesktop?.fleet ? 'subscription' : 'api', switching = false;
   let modeButtons = [], status = null, modeRevision = 0;
   try { const saved = localStorage.getItem(key); if (validMode(saved)) mode = saved; } catch {}
   function text(parent, tag, value) { const el = document.createElement(tag); el.textContent = value; parent.append(el); return el; }

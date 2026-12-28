@@ -152,4 +152,4 @@ export function collectInsights({codexHome,now=Date.now(),maxFiles=256,maxBytes=
   if(!complete)for(const key of Object.keys(totals))if(totals[key]===0)totals[key]=null;
   return {tokens:{...totals,period:'rolling-7-days',complete,scannedFiles,note:'本机近 7 天已观测 token；缓存输入已含在输入内，推理输出已含在输出内。近 5 小时是滚动统计，不是官方额度窗口。'},windows:quota?.windows||[],observedAt:quota?.at||null,quotaScan:latest.scan};
 }
-if(parentPort) {try{parentPort.postMessage(collectInsights(workerData));}catch{parentPort.postMessage({error:'local-observation-unavailable'});}}
+if(parentPort && !workerData?.fleet) {try{parentPort.postMessage(collectInsights(workerData));}catch{parentPort.postMessage({error:'local-observation-unavailable'});}}
