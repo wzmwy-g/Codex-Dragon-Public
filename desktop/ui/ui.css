@@ -298,3 +298,7 @@ html.desktop[data-pet=codex] .dshwv-rescat:after{background:var(--edge)}
 .pet-stat .pet-value{margin-inline:.1em;font:800 1.52em/1.02 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.025em;white-space:nowrap;vertical-align:-.045em}
 .pet-stat .pet-accent{color:#193f9e}
 html[data-pet=codex] .pet-stat .pet-accent{color:#6524ae}
+
+html.desktop .whale-settings-page .fleet-pair .fleet-line button[hidden]{display:none!important}
+html.desktop .whale-settings-page .fleet-pair .fleet-line button:disabled{background:#88899b15!important;color:#88899b!important;box-shadow:none!important;cursor:default}
+html.desktop .whale-settings-page .fleet-pair .fleet-line button.resume:not(:disabled){background:var(--iris,#435cae)!important;color:white!important}

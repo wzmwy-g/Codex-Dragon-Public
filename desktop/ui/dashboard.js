@@ -72,23 +72,44 @@
       let saved=false,edited=false,clear=false;
       pass.oninput=()=>{edited=true;clear=false};
       const controls=el(setup,'div','','fleet-line'),msg=note(setup,'');
-      async function act(action,arg){
-        const result=await window.whaleDesktop.fleet(action,arg);
-        msg.textContent=result?.error||(result?.copied?'已复制，60 秒后清空剪贴板':action==='copy'?'尚未设置密码':'');
-        if(result?.ok){hidePass();clear=edited=false;pass.value=pat.value='';updateFleet()}
+      const save=el(controls,'button','保存并开启'),manual=el(controls,'button','手动更新');
+      let state=null,pending='';
+      function paintSync(){
+        if(!state)return;
+        const configured=!!state.repo,on=!!state.enabled,working=!!pending||state.busy;
+        const changed=name.value.trim()!==(state.rows[0]?.name||'')||repo.value.trim()!==(state.repo||'')||clear||(edited&&!!pass.value)||!!pat.value.trim();
+        save.textContent=pending==='save'?'保存中…':!configured?'保存并开启':!changed?'已保存':on?'保存修改':'保存并开启';
+        save.disabled=!!working||!name.value.trim()||!repo.value.trim()||!changed;
+        manual.disabled=!!working||!on;
+        manual.textContent=pending==='manual'?'更新中…':'手动更新';
+        pause.hidden=!configured;
+        pause.disabled=!!working;
+        pause.textContent=pending==='stop'?'暂停中…':pending==='resume'?'恢复中…':on?'暂停同步':'恢复同步';
+        pause.classList.toggle('resume',!on);
+        const problem=/保留|失败|不可用|无法/.test(state.status);
+        badge.textContent=!on?(configured?'已暂停':'未配置'):state.busy?'同步中…':problem?'同步失败':'自动同步中';
+        badge.dataset.tone=problem||(!on&&configured)?'warn':on?'on':'off';
+        const last=state.last?'上次成功 '+new Date(state.last).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
+        desc.textContent=problem?state.status:!on?'仅统计本机':state.busy?state.status:[last,'每 5 分钟'].filter(Boolean).join(' · ');
       }
-      el(controls,'button','保存同步').onclick=()=>act('save',{name:name.value.trim(),repo:repo.value.trim(),...(clear||pass.value||!saved?{pass:pass.value}:{}),...(pat.value.trim()?{token:pat.value.trim()}:{})});
-      const manual=el(controls,'button','手动更新');
-      manual.title='按已保存的设置立即同步';
-      manual.onclick=async()=>{
-        manual.disabled=true;manual.textContent='更新中…';msg.textContent='';
+      setup.addEventListener('input',()=>{msg.textContent='';paintSync()});
+      async function act(action,arg){
+        pending=action;msg.textContent='';paintSync();
+        const fields=[name,repo,pass,pat];
+        if(action==='save')fields.forEach(f=>f.disabled=true);
         try{
-          const result=await window.whaleDesktop.fleet('manual');
-          msg.textContent=result?.error||'更新完成';
+          const result=await window.whaleDesktop.fleet(action,arg);
+          if(result?.error){msg.textContent=result.error;return}
+          if(result?.copied){msg.textContent='已复制，60 秒后清空剪贴板';return}
+          if(action==='save'){hidePass();clear=edited=false;pass.value=pat.value='';name.value=arg.name;repo.value=arg.repo}
+          if(action==='manual')msg.textContent='更新完成';
           await updateFleet();
-        }catch{msg.textContent='更新失败，请重试'}
-        finally{manual.disabled=false;manual.textContent='手动更新'}
-      };
+        }catch{msg.textContent='操作失败，请重试'}
+        finally{pending='';fields.forEach(f=>f.disabled=false);paintSync()}
+      }
+      save.onclick=()=>act('save',{name:name.value.trim(),repo:repo.value.trim(),...(clear||(edited&&pass.value)||!saved?{pass:pass.value}:{}),...(pat.value.trim()?{token:pat.value.trim()}:{})});
+      manual.title='按已保存的设置立即同步';
+      manual.onclick=()=>act('manual');
       const copyPass=el(controls,'button','复制配对密码');
       copyPass.onclick=()=>act('copy');
       const reveal=el(controls,'button','查看密码');
@@ -105,8 +126,9 @@
       };
       setup.addEventListener('toggle',()=>{if(!setup.open)hidePass()});
       const clearPass=el(controls,'button','清空密码');
-      clearPass.onclick=()=>{hidePass();pass.value='';clear=edited=true;pass.placeholder='保存后使用自动配对'};
-      el(controls,'button','暂停').onclick=()=>act('stop');
+      clearPass.onclick=()=>{hidePass();pass.value='';clear=edited=true;pass.placeholder='保存后使用自动配对';paintSync()};
+      const pause=el(controls,'button','暂停同步');
+      pause.onclick=()=>act(state.enabled?'stop':'resume');
       reload.onclick=()=>window.whaleDesktop.fleet('refresh');
       updateFleet=async()=>{
         const ticket=++seq,s=await window.whaleDesktop.fleet('read',{mode,index});
@@ -117,12 +139,8 @@
         window.whaleDaily=s.today;
         window.dispatchEvent(new Event('whale-daily-change'));
         index=s.index;body.replaceChildren();
-        if(!repo.value&&!setup.open)repo.value=s.repo||'';
-        if(!name.value&&!setup.open)name.value=s.rows[0]?.name||'';
-        const problem=/保留|失败|不可用|无法/.test(s.status);
-        badge.textContent=problem?'需检查':s.enabled?(s.last?'已同步':'连接中'):'未开启';
-        badge.dataset.tone=problem?'warn':s.enabled?'on':'off';
-        desc.textContent=problem?s.status:s.last?'上次同步 '+new Date(s.last).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · 每 5 分钟':'';
+        if(!state){repo.value=s.repo||'';name.value=s.rows[0]?.name||''}
+        state=s;paintSync();
         reload.title=s.status;
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
         if(s.period){

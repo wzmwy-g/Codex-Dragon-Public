@@ -64,7 +64,7 @@ module.exports=function start(isMainFrame){
     }
     files=result.files;devices=result.devices;save(cfg.id+'.json',JSON.stringify(files))
     last=Date.now();status='已同步 · 每 5 分钟更新'
-   }else status=locked?'系统密钥不可用，请使用原来的配置目录':'本地模式 · 未上传'
+   }else status=locked?'系统密钥不可用，请使用原来的配置目录':cfg.repo?'已暂停 · 仅统计本机':'本地模式 · 未上传'
    if(report.skipped)status+=' · 部分记录无法解析'
   }catch(e){status='保留本地数据 · '+e.message}
   finally{busy=false;save('last-status.txt',new Date().toISOString()+' '+status);send()}
@@ -88,7 +88,8 @@ module.exports=function start(isMainFrame){
    await tick()
    return last!==previous?{ok:true}:{error:status}
   }
-  if(action==='save'||action==='stop'){
+  if(action==='resume'&&!cfg.repo)return {error:'请先配置仓库'}
+  if(action==='save'||action==='stop'||action==='resume'){
    if(locked)return {error:'请使用原来的 Windows 用户和配置目录'}
    if(!safeStorage.isEncryptionAvailable()||safeStorage.getSelectedStorageBackend?.()==='basic_text')return {error:'系统安全存储不可用'}
    const next=action==='stop'?{...cfg,enabled:false}:{...cfg,...arg,enabled:true,id:cfg.id}
@@ -107,6 +108,11 @@ module.exports=function start(isMainFrame){
    save('private.bin',safeStorage.encryptString(JSON.stringify(next)))
    if(next.repo!==cfg.repo||next.pass!==cfg.pass){files={};devices={};last=0}
    cfg=next
+   if(action==='stop'){
+    status='已暂停 · 仅统计本机'
+    save('last-status.txt',new Date().toISOString()+' '+status);send()
+    return {ok:true}
+   }
   }
   void tick();return {ok:true}
  })
