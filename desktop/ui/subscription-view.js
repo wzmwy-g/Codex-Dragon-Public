@@ -50,7 +50,8 @@
     const five = snapshot.windows.find(w => w.windowDurationMins === 300), week = snapshot.windows.find(w => w.windowDurationMins === 10080);
     const daily=typeof window!=='undefined' && window.whaleDaily;
     const current=daily && Date.now()>=daily.start && Date.now()<daily.start+86400000;
-    const used=current && (!daily.unpriced||daily.credits) ? '≈'+daily.credits.toLocaleString('en-US',{maximumFractionDigits:1})+' 积分' : '—';
+    const used=current && Number.isFinite(daily.tokens)
+      ? (daily.tokens>0 && daily.tokens<500000 ? '<0.01' : (daily.tokens/1e8).toFixed(2))+' 亿 Token' : '—';
     const share=current && daily.credits>0 ? (100*daily.local/daily.credits).toFixed(1)+'%' : '—';
     return { fleet_daily:used,fleet_share:share,quota_5h_remaining: five?.remainingText || '未知', quota_week_remaining: week?.remainingText || '未知',
       quota_5h_used: five?.usedText || '未知', quota_week_used: week?.usedText || '未知',

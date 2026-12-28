@@ -51,6 +51,7 @@ test('today is independent of the selected historical period and uses the Beijin
  const s={id:'a',devices:{a:{days:{x:[row(start-1,9000),row(start,3000)]}},b:{days:{x:[row(start,1000)]}}}}
  const result=summary(s,{mode:0,index:1})
  assert.equal(result.total,9000)
+ assert.equal(result.today.tokens,4000)
  assert.equal(result.today.credits,0.8)
  assert.equal(result.today.local,0.6)
 })

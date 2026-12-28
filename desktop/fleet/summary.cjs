@@ -30,7 +30,7 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
  const entries=Object.entries(s.devices).map(([id,d])=>({...d,local:id===s.id,rows:Object.values(d.days).flat()})).sort((a,b)=>Number(b.local)-Number(a.local))
  const all=entries.flatMap(d=>d.rows).sort((a,b)=>a[0]-b[0])
  const now=Date.now(),start=Math.floor((now+offset)/day)*day-offset
- const today={start,credits:0,local:0,unpriced:0}
+ const today={start,tokens:0,credits:0,local:0,unpriced:0}
  const list=periods(all,mode,now)
  index=Math.max(0,Math.min(list.length-1,index))
  const period=list[index]
@@ -39,6 +39,7 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
   for(const [t,m,i,c,o] of d.rows){
    const amount=m==='gpt-6.3-astra'?((i-c)*200+c*10+o*1000)/1e6:null
    if(t>=start&&t<start+day){
+    today.tokens+=i+o
     if(amount===null)today.unpriced+=i+o
     else {today.credits+=amount;if(d.local)today.local+=amount}
    }
