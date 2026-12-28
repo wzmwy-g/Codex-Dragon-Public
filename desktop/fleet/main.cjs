@@ -82,6 +82,12 @@ module.exports=function start(isMainFrame){
   }
   if(action==='read')return require('./summary.cjs')(state(),arg)
   if(busy)return {error:'请等待本次刷新结束'}
+  if(action==='manual'){
+   if(!cfg.enabled||!cfg.repo)return {error:'请先保存并开启同步'}
+   const previous=last
+   await tick()
+   return last!==previous?{ok:true}:{error:status}
+  }
   if(action==='save'||action==='stop'){
    if(locked)return {error:'请使用原来的 Windows 用户和配置目录'}
    if(!safeStorage.isEncryptionAvailable()||safeStorage.getSelectedStorageBackend?.()==='basic_text')return {error:'系统安全存储不可用'}

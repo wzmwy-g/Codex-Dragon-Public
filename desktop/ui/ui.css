@@ -215,7 +215,7 @@ html.desktop .whale-settings-page input[type=checkbox]:checked:before{transform:
 html.desktop .whale-settings-page .fleet-pair label{display:grid;grid-template-columns:91px 1fr;align-items:center;gap:4px;margin:5px 3px;color:#50617d}
 html.desktop .whale-settings-page .fleet-pair input{margin:0;padding:8px 9px;border-color:#dde4ef;background:#f8fafd;color:#243957}
 .fleet-pair p:empty{display:none}
-html.desktop .fleet-pair .fleet-line{justify-content:flex-start;margin:13px 3px 0;gap:7px}
+html.desktop .fleet-pair .fleet-line{flex-wrap:wrap;justify-content:flex-start;margin:13px 3px 0;gap:7px}
 html.desktop .fleet-pair .fleet-line button{padding:8px 10px}
 html.desktop .fleet-pair .fleet-line button:first-child{background:#435cae;color:white}
 html.desktop .fleet-pair .fleet-line button:last-child{background:transparent;color:#9c5a38;margin-left:auto}

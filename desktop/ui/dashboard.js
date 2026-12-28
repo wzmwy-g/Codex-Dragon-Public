@@ -68,7 +68,7 @@
         const field=el(setup,'label',label),i=el(field,'input');i.type=type;i.autocomplete='off';return i;
       }
       const name=input('设备名'),repo=input('GitHub 私有仓库'),pass=input('配对密码','password'),pat=input('访问令牌','password');
-      repo.placeholder='owner/codex-usage-sync';pass.placeholder='可选，至少 8 位或留空自动配对';pat.placeholder='可选，默认使用 Git 登录';
+      pass.placeholder='可选，至少 8 位或留空自动配对';pat.placeholder='可选，默认使用 Git 登录';
       let saved=false,edited=false,clear=false;
       pass.oninput=()=>{edited=true;clear=false};
       const controls=el(setup,'div','','fleet-line'),msg=note(setup,'');
@@ -78,6 +78,17 @@
         if(result?.ok){hidePass();clear=edited=false;pass.value=pat.value='';updateFleet()}
       }
       el(controls,'button','保存同步').onclick=()=>act('save',{name:name.value.trim(),repo:repo.value.trim(),...(clear||pass.value||!saved?{pass:pass.value}:{}),...(pat.value.trim()?{token:pat.value.trim()}:{})});
+      const manual=el(controls,'button','手动更新');
+      manual.title='按已保存的设置立即同步';
+      manual.onclick=async()=>{
+        manual.disabled=true;manual.textContent='更新中…';msg.textContent='';
+        try{
+          const result=await window.whaleDesktop.fleet('manual');
+          msg.textContent=result?.error||'更新完成';
+          await updateFleet();
+        }catch{msg.textContent='更新失败，请重试'}
+        finally{manual.disabled=false;manual.textContent='手动更新'}
+      };
       const copyPass=el(controls,'button','复制配对密码');
       copyPass.onclick=()=>act('copy');
       const reveal=el(controls,'button','查看密码');
@@ -96,7 +107,7 @@
       const clearPass=el(controls,'button','清空密码');
       clearPass.onclick=()=>{hidePass();pass.value='';clear=edited=true;pass.placeholder='保存后使用自动配对'};
       el(controls,'button','暂停').onclick=()=>act('stop');
-      reload.onclick=()=>act('refresh');
+      reload.onclick=()=>window.whaleDesktop.fleet('refresh');
       updateFleet=async()=>{
         const ticket=++seq,s=await window.whaleDesktop.fleet('read',{mode,index});
         if(!s||ticket!==seq)return;
@@ -111,7 +122,7 @@
         const problem=/保留|失败|不可用|无法/.test(s.status);
         badge.textContent=problem?'需检查':s.enabled?(s.last?'已同步':'连接中'):'未开启';
         badge.dataset.tone=problem?'warn':s.enabled?'on':'off';
-        desc.textContent=problem?s.status:s.last?'上次同步 '+new Date(s.last).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})+' · 每 5 分钟':'';
+        desc.textContent=problem?s.status:s.last?'上次同步 '+new Date(s.last).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · 每 5 分钟':'';
         reload.title=s.status;
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
         if(s.period){
