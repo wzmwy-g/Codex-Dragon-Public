@@ -302,3 +302,21 @@ html[data-pet=codex] .pet-stat .pet-accent{color:#6524ae}
 html.desktop .whale-settings-page .fleet-pair .fleet-line button[hidden]{display:none!important}
 html.desktop .whale-settings-page .fleet-pair .fleet-line button:disabled{background:#88899b15!important;color:#88899b!important;box-shadow:none!important;cursor:default}
 html.desktop .whale-settings-page .fleet-pair .fleet-line button.resume:not(:disabled){background:var(--iris,#435cae)!important;color:white!important}
+
+/* API balance and the separate usage details window */
+html.desktop[data-pet=codex] :is(.whale-apiSummary,.dshwv-usage-area,.dshwv-usage-card){
+  color:var(--plum);border-color:var(--edge);
+  --usage-bar:var(--iris);--usage-today:#b25091;--usage-hover:#503077;
+  --usage-fill-0:#7950b5;--usage-fill-1:#c06499;--usage-fill-2:#9981d4;--usage-fill-3:#69437e;--usage-fill-4:#d598cf;
+}
+html.desktop[data-pet=codex] :is(.whale-apiSummary,.dshwv-usage-area,.dshwv-usage-card) :is(.whale-dashboard-label,.whale-dashboard-note,.whale-connection-source,.whale-metric,.dshwv-usage-hint,.dshwv-usage-chev){color:var(--hint)}
+html.desktop[data-pet=codex] :is(.whale-balance-number,.dshwv-usage-oview-num,.dshwv-usage-total,.dshwv-usage-back,.dshwv-usage-close,.dshwv-usage-ratio-pct){color:var(--iris)}
+html.desktop[data-pet=codex] :is(.whale-apiSummary .whale-metric strong,.dshwv-usage-sub,.dshwv-usage-wintitle,.dshwv-usage-windowbody,.dshwv-usage-oview,.dshwv-usage-collapse,.dshwv-usage-row,.dshwv-usage-model,.dshwv-usage-yuan,.dshwv-usage-ratio-label,.dshwv-usage-ratio-cost,.dshwv-usage-card .dshwv-colnat){color:var(--plum);border-color:var(--edge)}
+html.desktop[data-pet=codex] :is(.whale-dashboard-actions button,.dshwv-usage-more){background:var(--mist);color:var(--iris);border:1px solid var(--edge)}
+html.desktop[data-pet=codex] .whale-dashboard-actions .whale-mode-open{background:var(--iris);color:white;border-color:var(--iris)}
+html.desktop[data-pet=codex] .whale-dashboard-actions .whale-mode-open:hover{background:#68429f}
+html.desktop[data-pet=codex] :is(.dshwv-usage-oview,.dshwv-usage-ratio-track,.dshwv-usage-close:hover,.dshwv-usage-row:hover,.dshwv-usage-collapse:hover){background:var(--mist)}
+html.desktop[data-pet=codex] :is(.whale-dashboard-actions button:not(.whale-mode-open):hover,.dshwv-usage-more:hover){background:#e8dbfa}
+html.desktop[data-pet=codex] .dshwv-usage-chartwrap canvas{background:#fcfaff;border-color:var(--edge)}
+html.desktop[data-pet=codex] .dshwv-usage-tip{background:var(--plum)}
+html.desktop[data-pet=codex] .dshwv-usage-card{box-shadow:0 8px 28px #59367724}

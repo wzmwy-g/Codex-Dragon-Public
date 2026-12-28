@@ -2285,7 +2285,7 @@
         var fill = document.createElement('div');
         fill.className = 'dshwv-usage-ratio-fill';
         fill.style.width = Math.round(row.cost / sum * 100) + '%';
-        fill.style.background = USAGE_PALETTE[i % USAGE_PALETTE.length];
+        fill.style.background = 'var(--usage-fill-' + (i % 5) + ', ' + USAGE_PALETTE[i % USAGE_PALETTE.length] + ')';
         track.appendChild(fill);
         wr.appendChild(track);
         var pct = document.createElement('span');
@@ -2348,6 +2348,8 @@
         canvas.style.width = cw + 'px';
         canvas.style.height = ch + 'px';
         var g = canvas.getContext('2d');
+        var theme = getComputedStyle(canvas);
+        function ink(name, fallback) { return theme.getPropertyValue(name).trim() || fallback; }
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, cw, ch);
         var padL = 42, padR = 10, padT = 10, padB = 22;
@@ -2365,17 +2367,17 @@
           var x = padL + step * k + (step - bw) / 2;
           var y = padT + ih - h;
           var kToday = !!(todayKey && String(days[k].date || '') === todayKey);
-          g.fillStyle = k === hoverIdx ? '#e0433f' : kToday ? '#2fa44c' : '#203170';
+          g.fillStyle = k === hoverIdx ? ink('--usage-hover', '#e0433f') : kToday ? ink('--usage-today', '#2fa44c') : ink('--usage-bar', '#203170');
           if (k === hoverIdx) {
             g.globalAlpha = 0.9;
           }
           if (unknown) {
-            g.fillStyle = '#9fb0d9'; g.font = '11px sans-serif'; g.textAlign = 'center';
+            g.fillStyle = ink('--hint', '#9fb0d9'); g.font = '11px sans-serif'; g.textAlign = 'center';
             g.fillText('?', x + bw / 2, padT + ih - 3);
           } else if (h > 0) {
             g.fillRect(x, y, bw, h);
           } else {
-            g.fillStyle = 'rgba(32,49,112,.25)';
+            g.fillStyle = ink('--edge', 'rgba(32,49,112,.25)');
             g.fillRect(x, padT + ih - 3, bw, 3);
           }
           g.globalAlpha = 1;
@@ -2385,7 +2387,7 @@
             day: days[k]
           });
           if (days.length <= 16 || k % Math.ceil(days.length / 16) === 0) {
-            g.fillStyle = '#9fb0d9';
+            g.fillStyle = ink('--hint', '#9fb0d9');
             g.font = '10px sans-serif';
             g.textAlign = 'center';
             var dl = String(days[k].date || '').split('-');
@@ -2393,7 +2395,7 @@
             g.fillText(lab, x + bw / 2, ch - 8);
           }
         }
-        g.fillStyle = '#9fb0d9';
+        g.fillStyle = ink('--hint', '#9fb0d9');
         g.font = '10px sans-serif';
         g.textAlign = 'right';
         g.fillText(usageMoney(max), padL - 4, padT + 8);
@@ -2632,7 +2634,7 @@
                     block: 'center',
                     behavior: 'smooth'
                   });
-                  tr.style.boxShadow = 'inset 0 0 0 2px rgba(32,49,112,.55)';
+                  tr.style.boxShadow = 'inset 0 0 0 2px var(--usage-bar,rgba(32,49,112,.55))';
                   setTimeout(function () {
                     tr.style.boxShadow = '';
                   }, 1400);
