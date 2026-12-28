@@ -30,7 +30,7 @@ module.exports=function start(isMainFrame){
  let win,days={},devices={},files={},busy=false,status='正在读取本地日志',last=0
  if(cfg.repo){
   try{
-   const key=keyFor(cfg.pass,cfg.repo)
+   const key=keyFor(cfg.pass,cfg.repo)||Buffer.from(cfg.autoKey||'','hex')
    files=JSON.parse(read(cfg.id+'.json')||'{}')
    for(const [p,v] of Object.entries(files)){
     const part=open(key,p,v.data),d=devices[p.slice(0,32)]??={days:{},at:0}
@@ -42,7 +42,7 @@ module.exports=function start(isMainFrame){
  function state(){
   const own={...devices[cfg.id]?.days}
   for(const [date,rows] of Object.entries(days))own[date]=merge(own[date],rows)
-  return {devices:{...devices,[cfg.id]:{days:own,name:cfg.name}},id:cfg.id,repo:cfg.repo,status,last,busy,enabled:cfg.enabled}
+  return {devices:{...devices,[cfg.id]:{days:own,name:cfg.name}},id:cfg.id,repo:cfg.repo,hasPass:!!cfg.pass,status,last,busy,enabled:cfg.enabled}
  }
  function send(){if(win&&!win.isDestroyed())win.send('fleet-refresh')}
  async function tick(){
@@ -59,6 +59,9 @@ module.exports=function start(isMainFrame){
    if(cfg.enabled){
     status='正在同步加密用量…';send()
     const result=await sync({...cfg,token:cfg.token||await credential(cfg.repo)},days,files,(url,opts)=>require("electron").net.fetch(url,{...opts,credentials:"omit"}))
+    if(result.autoKey&&cfg.autoKey!==result.autoKey){
+     cfg.autoKey=result.autoKey;save('private.bin',safeStorage.encryptString(JSON.stringify(cfg)))
+    }
     files=result.files;devices=result.devices;save(cfg.id+'.json',JSON.stringify(files))
     last=Date.now();status='已同步 · 每 5 分钟更新'
    }else status=locked?'系统密钥不可用，请使用原来的配置目录':'本地模式 · 未上传'
@@ -69,6 +72,8 @@ module.exports=function start(isMainFrame){
  ipcMain.handle('usage-action',async(e,action,arg)=>{
   if(!isMainFrame(e))return
   win=e.sender
+  if(action==='reveal')return {value:cfg.pass||''}
+  if(action==='copy'&&!cfg.pass)return {error:'未设置配对密码'}
   if(action==='copy' && cfg.pass){
    require('electron').clipboard.writeText(cfg.pass)
    const copied=cfg.pass
@@ -82,8 +87,16 @@ module.exports=function start(isMainFrame){
    if(!safeStorage.isEncryptionAvailable()||safeStorage.getSelectedStorageBackend?.()==='basic_text')return {error:'系统安全存储不可用'}
    const next=action==='stop'?{...cfg,enabled:false}:{...cfg,...arg,enabled:true,id:cfg.id}
    if(next.enabled){
-    if(!next.name||!next.pass)return {error:'请填全同步设置'}
-    try{keyFor(next.pass,next.repo)}catch(e){return {error:e.message}}
+    if(next.repo!==cfg.repo||next.pass)delete next.autoKey
+    if(!next.name)return {error:'请填全同步设置'}
+    try{
+     keyFor(next.pass,next.repo)
+     if(next.pass!==cfg.pass||next.repo!==cfg.repo){
+      busy=true
+      const check=await sync({...next,token:next.token||await credential(next.repo)}, {}, {},(url,opts)=>require('electron').net.fetch(url,{...opts,credentials:'omit'}))
+      if(check.autoKey)next.autoKey=check.autoKey
+     }
+    }catch(e){return {error:e.message}}finally{busy=false}
    }
    save('private.bin',safeStorage.encryptString(JSON.stringify(next)))
    if(next.repo!==cfg.repo||next.pass!==cfg.pass){files={};devices={};last=0}

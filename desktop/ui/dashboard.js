@@ -68,20 +68,41 @@
         const field=el(setup,'label',label),i=el(field,'input');i.type=type;i.autocomplete='off';return i;
       }
       const name=input('设备名'),repo=input('GitHub 私有仓库'),pass=input('配对密码','password'),pat=input('访问令牌','password');
-      repo.placeholder='owner/codex-usage-sync';pass.placeholder='两端相同，至少 16 位';pat.placeholder='可选，默认使用 Git 登录';
+      repo.placeholder='owner/codex-usage-sync';pass.placeholder='可选，至少 8 位或留空自动配对';pat.placeholder='可选，默认使用 Git 登录';
+      let saved=false,edited=false,clear=false;
+      pass.oninput=()=>{edited=true;clear=false};
       const controls=el(setup,'div','','fleet-line'),msg=note(setup,'');
       async function act(action,arg){
         const result=await window.whaleDesktop.fleet(action,arg);
         msg.textContent=result?.error||(result?.copied?'已复制，60 秒后清空剪贴板':action==='copy'?'尚未设置密码':'');
-        if(result?.ok){pass.value=pat.value='';updateFleet()}
+        if(result?.ok){hidePass();clear=edited=false;pass.value=pat.value='';updateFleet()}
       }
-      el(controls,'button','保存同步').onclick=()=>act('save',{name:name.value.trim(),repo:repo.value.trim(),pass:pass.value,token:pat.value.trim()});
-      el(controls,'button','复制配对密码').onclick=()=>act('copy');
+      el(controls,'button','保存同步').onclick=()=>act('save',{name:name.value.trim(),repo:repo.value.trim(),...(clear||pass.value||!saved?{pass:pass.value}:{}),...(pat.value.trim()?{token:pat.value.trim()}:{})});
+      const copyPass=el(controls,'button','复制配对密码');
+      copyPass.onclick=()=>act('copy');
+      const reveal=el(controls,'button','查看密码');
+      let timer;
+      function hidePass(){
+        clearTimeout(timer);
+        if(!edited)pass.value='';
+        pass.type='password';reveal.textContent='查看密码';
+      }
+      reveal.onclick=async()=>{
+        if(pass.type==='text')return hidePass();
+        if(!edited)pass.value=(await window.whaleDesktop.fleet('reveal')).value;
+        pass.type='text';reveal.textContent='隐藏密码';timer=setTimeout(hidePass,10000);
+      };
+      setup.addEventListener('toggle',()=>{if(!setup.open)hidePass()});
+      const clearPass=el(controls,'button','清空密码');
+      clearPass.onclick=()=>{hidePass();pass.value='';clear=edited=true;pass.placeholder='保存后使用自动配对'};
       el(controls,'button','暂停').onclick=()=>act('stop');
       reload.onclick=()=>act('refresh');
       updateFleet=async()=>{
         const ticket=++seq,s=await window.whaleDesktop.fleet('read',{mode,index});
         if(!s||ticket!==seq)return;
+        saved=s.hasPass;
+        if(!edited)pass.placeholder=saved?'•••••••• 已设置，留空沿用':'可选，至少 8 位或留空自动配对';
+        reveal.hidden=copyPass.hidden=clearPass.hidden=!saved;
         window.whaleDaily=s.today;
         window.dispatchEvent(new Event('whale-daily-change'));
         index=s.index;body.replaceChildren();

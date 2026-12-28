@@ -1,7 +1,8 @@
 const crypto=require('node:crypto'), z=require('node:zlib')
 const branch='whale-data'
 function keyFor(pass,repo){
- if(!/^[\w-]+\/codex-usage-sync$/i.test(repo)||pass.length<16)throw Error('请输入 owner/codex-usage-sync 和至少 16 位的共享密码')
+ if(!/^[\w-]+\/codex-usage-sync$/i.test(repo)||typeof pass!=="string"||(pass && pass.length<8))throw Error('请输入 owner/codex-usage-sync 和至少 8 位的配对密码，或留空自动配对')
+ if(!pass)return null
  return crypto.scryptSync(pass,'whale:v1:'+repo.toLowerCase(),32,{N:65536,maxmem:128*1024*1024})
 }
 function seal(key,path,value){
@@ -22,7 +23,7 @@ function merge(a=[],b=[]){
  return [...rows.values()].sort((x,y)=>x[0]-y[0])
 }
 async function sync(cfg,days,cache={},request=fetch){
- const {repo,token,id,name}=cfg,key=keyFor(cfg.pass,repo)
+ const {repo,token,id,name}=cfg;let key=keyFor(cfg.pass,repo)
  async function api(path,body,raw=false){
   const r=await request('https://api.github.com/repos/'+repo+path,{
    method:body?'PUT':'GET',body:body?JSON.stringify(body):undefined,redirect:'error',
@@ -33,6 +34,20 @@ async function sync(cfg,days,cache={},request=fetch){
  if(!(await api('')).private)throw Error('已拒绝向公开仓库同步')
  const {tree,truncated}=await api('/git/trees/'+branch)
  if(truncated||!tree.some(t=>t.path==='.whale-store'))throw Error('缺少专用存储标记或目录不完整')
+ const marker='.whale-pair-key'
+ const auto=tree.some(t=>t.path===marker)
+ if(auto&&key)throw Error('该仓库使用自动配对，请清空配对密码')
+ if(!key){
+  if(auto){
+   const raw=await api('/contents/'+marker+'?ref='+branch,null,true)
+   if(!/^[a-f0-9]{64}$/.test(raw))throw Error('自动配对密钥无效')
+   key=Buffer.from(raw,'hex')
+  }else{
+   if(tree.some(t=>t.path.endsWith('.enc')))throw Error('已有加密数据，请填写原配对密码')
+   key=crypto.randomBytes(32)
+   await api('/contents/'+marker,{branch,message:'Initialize automatic pairing',content:Buffer.from(key.toString('hex')).toString('base64')})
+  }
+ }
  const files={...cache}
  for(const {path,sha} of tree){
   if(!/^[a-f0-9]{32}-\d{4}-\d\d\.enc$/.test(path)||files[path]?.sha===sha)continue
@@ -56,6 +71,6 @@ async function sync(cfg,days,cache={},request=fetch){
   const res=await api('/contents/'+path,{branch,message:'Update encrypted usage',sha:old?.sha,content:Buffer.from(data).toString('base64')})
   files[path]={sha:res.content.sha,data}
  }
- return {files,devices}
+ return {files,devices,autoKey:auto||!cfg.pass?key.toString('hex'):undefined}
 }
 module.exports={sync,merge,open,seal,keyFor}

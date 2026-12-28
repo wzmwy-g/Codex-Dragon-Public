@@ -12,8 +12,8 @@ test('Beijing calendar and reset change',()=>{
  const cycles=periods(list,3,t+week)
  assert.equal(cycles.length,2);assert.equal(cycles[1].end,cycles[0].start)
 })
-test('two peers, no-op repeat, conflict retry, retained days and password mismatch',async()=>{
- const cfg={repo:'example/codex-usage-sync',name:'Device A',id:'a'.repeat(32),pass:'test-only-long-password'}
+for(const pass of ['','abcdefgh','test-only-long-password'])test('pass length '+pass.length+': two peers, no-op repeat, conflict retry, retained days and password mismatch',async()=>{
+ const cfg={repo:'example/codex-usage-sync',name:'Device A',id:'a'.repeat(32),pass}
  const b={...cfg,name:'Device B',id:'b'.repeat(32)}
  const store={};let writes=0,conflict=false
  async function mock(url,options){
@@ -35,14 +35,15 @@ test('two peers, no-op repeat, conflict retry, retained days and password mismat
  await sync(cfg,d,{},mock)
  const second=await sync(b,d,{},mock)
  assert.deepEqual(second.devices[cfg.id].days,d)
- await sync(cfg,d,{},mock);assert.equal(writes,2)
+ await sync(cfg,d,{},mock);assert.equal(writes,pass?2:3)
  conflict=true
  const more={'2026-12-27':[[2,'m',44,32,4,0,null]]}
  await assert.rejects(sync(cfg,more,{},mock),/409/)
  conflict=false;await sync(cfg,more,{},mock)
  const check=await sync(b,d,second.files,mock)
  assert.deepEqual(check.devices[cfg.id].days,{...d,...more})
- await assert.rejects(sync({...cfg,pass:cfg.pass+'x'},d,{},mock),/解密/)
+ if(pass)await assert.rejects(sync({...cfg,pass:""},d,{},mock),/原配对密码/)
+ await assert.rejects(sync({...cfg,pass:cfg.pass+'xxxxxxxx'},d,{},mock),/解密|自动配对/)
 })
 
 test('today is independent of the selected historical period and uses the Beijing day boundary',()=>{
