@@ -9,9 +9,9 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "Codex 小龙娘",
-    "shortDescription": "查看 Codex 用量、周额度和本机占比，支持多设备同步。",
+    "shortDescription": "Windows 桌面用量挂件，支持多设备同步。需 Node.js 24 和 npm。",
     "longDescription": "默认采用紫白色小龙娘样式，可切换到 DSH 小鲸鱼。Windows 同步版通过 GitHub 私有仓库加密同步用量，支持按日、周、月和额度重置周期比较设备用量。设备占比按积分估算。",
-    "developerName": "Yang-huai406",
+    "developerName": "wzmwy-g",
     "category": "Productivity",
     "capabilities": [
       "Interactive"
@@ -30,7 +30,9 @@
     "api",
     "balance",
     "whale",
-    "codex"
+    "codex",
+    "dragon"
   ],
-  "mcpServers": "./.mcp.json"
+  "mcpServers": "./.mcp.json",
+  "repository": "https://github.com/wzmwy-g/Codex-Dragon-Public"
 }

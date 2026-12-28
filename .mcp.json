@@ -2,7 +2,10 @@
   "mcpServers": {
     "whale": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/runtime/mcp.mjs"]
+      "cwd": "./",
+      "args": [
+        "runtime/mcp.mjs"
+      ]
     }
   }
 }

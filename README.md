@@ -22,7 +22,18 @@ Windows 桌面用量挂件，默认跟随 Codex 启动。这个 Fork 基于 [Yan
 
 运行期间每 5 分钟同步一次，离线时显示上次同步的结果。配好 GitHub Actions 后，每周自动压缩数据分支的提交历史，保留所有月份的用量数据。
 
-## Windows 快速启动
+## 通过 Codex 插件市场安装（Windows）
+
+先安装 Git 和 [Node.js 24（含 npm）](https://nodejs.org/)。在 Codex 的插件市场添加 `https://github.com/wzmwy-g/Codex-Dragon-Public.git`，选择 **Codex 小龙娘** 安装。也可以在 PowerShell 中运行：
+
+```powershell
+codex plugin marketplace add https://github.com/wzmwy-g/Codex-Dragon-Public.git
+codex plugin add api-balance-whale@codex-dragon
+```
+
+在 Codex 桌面端新开本地对话，选择插件并发送「显示 Codex 小龙娘」。首次打开会自动安装 Electron，已有挂件会复用。安装本身不会启动挂件或开启多设备同步。插件沿用上游内部标识 `api-balance-whale`，请避免同时启用两个版本。
+
+## Windows ZIP 启动
 
 安装 [Node.js 24 和 npm](https://nodejs.org/)，[下载本仓库 ZIP](https://github.com/wzmwy-g/Codex-Dragon-Public/archive/refs/heads/main.zip) 并完整解压到固定目录。打开 Codex，双击 `启动小龙娘.cmd`。首次运行会下载 Electron。
 
