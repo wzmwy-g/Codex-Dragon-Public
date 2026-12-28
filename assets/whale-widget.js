@@ -8894,6 +8894,12 @@
         mods = mods.filter(function (mod) { return !['quota5h','reset5h','tokens5h'].includes(mod?.type); });
         if (!mods.length) mods = [{ type: 'quotaWeek', tpl: '每周剩余 {quota_week_remaining}', size: 8 }];
       }
+      if (window.whaleDesktop?.fleet && accountMode()==='subscription' && Array.isArray(mods) && mods.some(m=>m?.type==='quotaWeek'||m?.type==='resetWeek')) {
+        mods=mods.slice();
+        for(const type of ['dailyCredits','localShare']){
+          if(!mods.some(m=>m?.type===type))mods.push({type,tpl:subscriptionModule(type).tpl,size:6,color:'#354f90'});
+        }
+      }
       var copies = (Array.isArray(mods) ? mods : []).map(function (original) {
         var copy = bubbleCloneModule(original);
         if (copy.type === 'random') copy._lastPick = remember && original && typeof original === 'object' ? bubblePreviousPicks.get(original) : undefined;
@@ -11595,6 +11601,7 @@
     window.addEventListener('whale-subscription-bubble-close', function () { if (accountMode() === 'subscription') hideBubble(); });
     window.addEventListener('whale-subscription-turn-notice', function (event) { showSubscriptionTurnNotice(event.detail); });
     window.WhaleSubscriptionView?.onChange(updateSubscriptionBubble);
+    window.addEventListener('whale-daily-change',function(){updateSubscriptionBubble(window.WhaleAccountView.snapshot);});
     window.addEventListener('whale-account-view', function () {
       // A display-mode switch updates this menu in place, retaining its open state.
       ++bubbleModeRevision;

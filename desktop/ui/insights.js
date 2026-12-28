@@ -77,12 +77,18 @@
     };
     accountModeChanged(); window.addEventListener('whale-account-view',accountModeChanged);setInterval(accountModeChanged,60000);
     if (window.whaleDesktop?.command) {
-      const modeRow = document.createElement('div'); modeRow.className = 'dshwv-menu-row';
-      for (const [command, label] of [['desktop', '进入桌面'], ['follow', '跟随 Codex']]) {
-        const button = text(modeRow, 'button', label); button.className = 'dshwv-sound';
-        button.onclick = async () => { button.disabled=true; try { await switchDesktop(command); window.whaleToast?.(command === 'desktop' ? '已切换为独立桌面模式' : '已切换为跟随 Codex'); } catch (e) { window.whaleToast?.(e.message); } finally {button.disabled=false;} };
-      }
-      container.append(modeRow);
+      const follow=text(container,'button','');
+      follow.type='button';follow.className='pro-toggle fleet-follow';follow.setAttribute('role','switch');
+      text(follow,'strong','跟随 Codex');text(follow,'i','');
+      const paint=mode=>follow.setAttribute('aria-checked',String(mode==='follow-codex'));
+      paint(window.whaleDesktop.platform==='linux'?'standalone':'follow-codex');
+      follow.disabled=window.whaleDesktop.platform==='linux';
+      window.addEventListener('whale-desktop-mode',e=>paint(e.detail));
+      follow.onclick=async()=>{
+        follow.disabled=true;
+        try{await switchDesktop(follow.getAttribute('aria-checked')==='true'?'desktop':'follow')}
+        catch(e){window.whaleToast?.(e.message)}finally{follow.disabled=false}
+      };
     }
   }
   window.addEventListener('whale-open-insights', open);

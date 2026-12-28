@@ -44,3 +44,13 @@ test('two peers, no-op repeat, conflict retry, retained days and password mismat
  assert.deepEqual(check.devices[cfg.id].days,{...d,...more})
  await assert.rejects(sync({...cfg,pass:cfg.pass+'x'},d,{},mock),/解密/)
 })
+
+test('today is independent of the selected historical period and uses the Beijing day boundary',()=>{
+ const start=Math.floor((Date.now()+28800000)/86400000)*86400000-28800000
+ const row=(t,n)=>[t,'gpt-6.3-astra',n,0,0,0,null]
+ const s={id:'a',devices:{a:{days:{x:[row(start-1,9000),row(start,3000)]}},b:{days:{x:[row(start,1000)]}}}}
+ const result=summary(s,{mode:0,index:1})
+ assert.equal(result.total,9000)
+ assert.equal(result.today.credits,0.8)
+ assert.equal(result.today.local,0.6)
+})

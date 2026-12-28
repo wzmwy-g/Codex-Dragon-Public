@@ -222,3 +222,39 @@ html.desktop .fleet-pair .fleet-line button:last-child{background:transparent;co
 html.desktop .whale-settings-page .pro-toggle i{box-sizing:border-box;width:36px;height:21px;flex:none}
 html.desktop .whale-settings-page .pro-toggle[aria-checked=true] i:before{transform:translateX(15px)}
 html.desktop .whale-settings-page .dshwv-menu-row input[type=checkbox]:checked{background:#4864b9}
+
+/* One control system for the widget settings, including upstream inline buttons. */
+html.desktop .whale-settings-page{
+  --control-bg:#eef2fc;--control-ink:#39559f;--control-hover:#e1e8fb;
+  --control-radius:8px;--control-height:30px;
+}
+html.desktop .whale-settings-page .pro-toggle{border-radius:12px 12px 0 0}
+html.desktop .whale-settings-page .fleet-follow{border-radius:0 0 12px 12px;border-top:1px solid #dce5f1}
+html.desktop .whale-settings-page .pro-toggle:only-of-type{border-radius:12px}
+html.desktop .whale-settings-page .pro-toggle strong{font-weight:600}
+html.desktop .whale-settings-page .pro-toggle:disabled{opacity:.6;cursor:wait}
+html.desktop .whale-settings-page :is(.whale-menu-group,.fleet-pair) :is(button,select):not([role=switch]),
+html.desktop dialog.whale-v3-dialog :is(button,select):not(.icon-button){
+  box-sizing:border-box!important;min-width:0;max-width:100%;
+  min-height:30px!important;height:auto!important;padding:6px 10px!important;
+  font:500 12px/1.4 "Segoe UI","Microsoft YaHei",sans-serif!important;
+  border:1px solid transparent!important;border-radius:var(--control-radius,8px)!important;
+  background:var(--control-bg,#eef2fc)!important;color:var(--control-ink,#39559f)!important;
+  box-shadow:none!important;text-shadow:none!important;cursor:pointer;white-space:normal;
+}
+html.desktop .whale-settings-page :is(.whale-menu-group,.fleet-pair) :is(button,select):hover:not(:disabled),
+html.desktop dialog.whale-v3-dialog :is(button,select):hover:not(:disabled){background:var(--control-hover,#e1e8fb)!important}
+html.desktop .whale-settings-page :is(.whale-menu-group,.fleet-pair) button:disabled{opacity:.5;cursor:not-allowed}
+html.desktop .whale-settings-page .fleet-pair .fleet-line button:first-child,
+html.desktop .whale-settings-page .whale-menu-group button[aria-pressed=true],
+html.desktop dialog.whale-v3-dialog button.primary{--control-bg:#435cae;--control-ink:white;--control-hover:#364f9e}
+html.desktop .whale-settings-page .fleet-pair .fleet-line button:last-child{--control-ink:#9b523a;--control-bg:#fff2eb;--control-hover:#ffe7db}
+html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row{gap:7px;margin:0;padding:6px 5px;min-height:40px}
+html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row+.dshwv-menu-row{border-top:1px solid #f0f3f8}
+html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row>button:only-child{width:100%;margin:0}
+html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row>button:first-child:not(:only-child){margin-right:0}
+html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row>button:first-child:nth-last-child(2),
+html.desktop .whale-settings-page .whale-menu-group>.dshwv-menu-row>button:first-child+button{flex:1}
+html.desktop .whale-settings-page .whale-menu-group select{width:auto;max-width:66%;margin:0}
+html.desktop .whale-settings-page :is(input[type=number],input[type=text],input[type=password]){border:1px solid #dce4f0;border-radius:var(--control-radius);background:#f8fafd;color:#243957;min-height:var(--control-height);font-size:12px}
+html.desktop .whale-settings-page input[type=number]{width:60px;padding:4px 6px}

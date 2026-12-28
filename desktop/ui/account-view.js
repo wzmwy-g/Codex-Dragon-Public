@@ -10,6 +10,8 @@
     return tokens === '暂无记录' ? '本轮 token 暂无记录' : '本轮本机已观测：' + tokens;
   }
   const bubbleModules = Object.freeze({
+    dailyCredits: {label:'今日已用',token:'fleet_daily',tpl:'今日已用 {fleet_daily}'},
+    localShare: {label:'本机占比',token:'fleet_share',tpl:'本机占比 {fleet_share}'},
     'quota5h': { label: '5 小时剩余', token: 'quota_5h_remaining', tpl: '5 小时剩余 {quota_5h_remaining}' },
     'quotaWeek': { label: '每周剩余', token: 'quota_week_remaining', tpl: '每周剩余 {quota_week_remaining}' },
     'reset5h': { label: '5 小时重置时间', token: 'quota_5h_reset', tpl: '重置 {quota_5h_reset}' },
@@ -98,7 +100,7 @@
       const view = menu.querySelector('.dshwv-menuview');
       if (view) {
         const rows = [...view.children];
-        const groups = ['外观与位置', '声音与气泡', '币种与资源'].map(label => {
+        const groups = ['外观与位置', '声音与气泡', '资源'].map(label => {
           const group = document.createElement('details'); group.className = 'whale-menu-group';
           text(group, 'summary', label); view.append(group); return group;
         });

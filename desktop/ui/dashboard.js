@@ -51,6 +51,8 @@
       const fmt=t=>new Date(t+28800000).toISOString().slice(0,mode===3?16:10).replace('T',' ');
       const note=(p,t)=>el(p,'p',t,'whale-dashboard-note');
       const setup=el(settings,'details','','fleet-mini fleet-pair');toggle.after(setup);
+      const follow=settings.querySelector('.fleet-follow');
+      if(follow){toggle.after(follow);icon(follow,0)}
       const heading=el(setup,'summary','多设备同步');icon(heading,3);
       const badge=el(heading,'span','','sync-badge');
       for(const g of [setup,...groups])g.addEventListener('toggle',()=>{
@@ -77,6 +79,8 @@
       updateFleet=async()=>{
         const ticket=++seq,s=await window.whaleDesktop.fleet('read',{mode,index});
         if(!s||ticket!==seq)return;
+        window.whaleDaily=s.today;
+        window.dispatchEvent(new Event('whale-daily-change'));
         index=s.index;body.replaceChildren();
         if(!repo.value&&!setup.open)repo.value=s.repo||'';
         if(!name.value&&!setup.open)name.value=s.rows[0]?.name||'';
