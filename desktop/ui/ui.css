@@ -140,3 +140,46 @@ html.desktop .fleet-mini button:disabled{opacity:.4}
 html.desktop .fleet-mini label,html.desktop .fleet-mini input{display:block;width:100%;box-sizing:border-box;margin:6px 0}
 html.desktop .fleet-mini summary{cursor:pointer}
 html.desktop .fleet-mini .whale-metric{padding:6px 0}
+html.desktop .whale-dashboard.is-pro .whale-quota-grid{grid-template-columns:1fr}
+html.desktop .whale-dashboard .pro-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 0 14px;background:none;border:0;color:#263954;font-size:14px;cursor:pointer}
+.pro-toggle i{width:34px;padding:3px;border-radius:14px;background:#c5cddc}
+.pro-toggle i:before{content:"";display:block;width:15px;height:15px;background:white;border-radius:50%;transition:transform .16s}
+.pro-toggle[aria-checked=true] i{background:#435db4}
+.pro-toggle[aria-checked=true] i:before{transform:translateX(19px)}
+html.desktop .whale-usage-page>.fleet-mini{padding:0;margin:0 0 9px;font-variant-numeric:tabular-nums;color:#243550;font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+.fleet-tabs,.fleet-range,.fleet-focus,.fleet-heading,.fleet-device summary,.fleet-track{display:flex;align-items:center}
+.fleet-tabs{gap:3px;background:#edf1f8;border-radius:10px;padding:3px}
+html.desktop .fleet-mini .fleet-tabs button{flex:1;background:none;white-space:nowrap;color:#597091;padding:6px 2px;font-size:12px}
+html.desktop .fleet-mini .fleet-tabs button:nth-child(4){flex:1.7}
+html.desktop .fleet-mini .fleet-tabs [aria-pressed=true]{background:white;box-shadow:0 1px 4px #20347021;color:#354fa8;font-weight:650}
+html.desktop .fleet-mini .fleet-tabs button.fleet-sync{flex:0 0 32px;font:19px/15px "Segoe UI Symbol";border-left:1px solid #d5ddec;border-radius:0}
+.fleet-range{margin:6px 0 12px;justify-content:space-between}
+html.desktop .fleet-mini .fleet-range button{background:transparent;font:22px/18px Arial;padding:3px 9px}
+.fleet-range select{background:transparent;border:0;min-width:0;max-width:80%;font:600 12px "Segoe UI";color:#465879;cursor:pointer;text-align:center}
+.fleet-focus{justify-content:space-between;padding:12px 18px;border-radius:14px;background:linear-gradient(110deg,#edf1ff,#edf8f7)}
+.fleet-focus small,.fleet-focus span{display:block;font-size:11px;color:#546988}
+.fleet-focus strong{display:block;font-size:26px;line-height:1.35;letter-spacing:-.7px}
+.fleet-ring{isolation:isolate;position:relative;display:grid;align-content:center;text-align:center;width:70px;aspect-ratio:1;border-radius:50%;background:conic-gradient(#158f82 var(--left),#d5e5e7 0)}
+.fleet-ring:before{content:"";position:absolute;inset:6px;z-index:-1;background:#f6fbfc;border-radius:50%}
+.fleet-ring strong{font-size:17px;color:#12695e}
+.fleet-ring small{font-size:10px}
+.fleet-heading{margin:17px 0 7px;justify-content:space-between;font-size:13px}
+html.desktop .fleet-mini .fleet-heading button{padding:3px 7px;background:#f2f5fb;font-size:11px}
+.fleet-track{height:7px;gap:2px;overflow:hidden;border-radius:7px;background:#edf2f8;margin-bottom:4px}
+.fleet-track i{height:100%}
+.fleet-device summary{list-style:none;gap:7px;padding:9px 0}
+.fleet-device summary:after{content:"›";color:#8492ac}
+.fleet-device[open] summary:after{transform:rotate(90deg)}
+.fleet-device summary i{width:8px;height:8px;border-radius:50%}
+.fleet-device summary strong{max-width:35%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.fleet-device summary small{background:#eaf0ff;color:#4861ab;border-radius:4px;padding:1px 4px}
+.fleet-device summary span{margin-left:auto;color:#627494}
+.fleet-device summary b{min-width:47px;text-align:right}
+.fleet-fold summary{font-size:12px;color:#596e8f;cursor:pointer;padding:3px 0}
+.fleet-device,.fleet-fold{margin:0;padding:0;border:0}
+.fleet-range select{padding:3px 6px;margin:0}
+.fleet-range{margin:5px 0 9px}
+.fleet-device summary{padding:8px 0}
+html.desktop .whale-dashboard .whale-account-menu>strong{margin-bottom:7px}
+html.desktop .whale-dashboard .whale-account-menu{padding-bottom:5px}
+html.desktop .whale-dashboard-tabs{margin-bottom:10px}

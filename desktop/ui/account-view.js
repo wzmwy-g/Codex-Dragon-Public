@@ -39,8 +39,15 @@
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   const key = 'dshw-account-view';
   let mode = window.whaleDesktop?.fleet ? 'subscription' : 'api', switching = false;
+  let pro=!!window.whaleDesktop?.fleet;
+  try { pro=localStorage.getItem('dshw-pro-mode')!=='off' && pro; } catch {}
+  function setPro(value){
+    pro=!!value;
+    try { localStorage.setItem('dshw-pro-mode',pro?'on':'off'); } catch {}
+    close();window.dispatchEvent(new Event('whale-pro-mode'));
+  }
   let modeButtons = [], status = null, modeRevision = 0;
-  try { const saved = localStorage.getItem(key); if (validMode(saved)) mode = saved; } catch {}
+  try { const saved = localStorage.getItem(key); if (!window.whaleDesktop?.fleet && validMode(saved)) mode = saved; } catch {}
   function text(parent, tag, value) { const el = document.createElement(tag); el.textContent = value; parent.append(el); return el; }
   function close() { window.dispatchEvent(new Event('whale-subscription-bubble-close')); }
   function toggleBubble() {
@@ -84,7 +91,7 @@
     if (menu) {
       const details = text(menu, 'section', ''); details.className = 'whale-account-menu'; text(details, 'strong', '小鲸鱼 · 控制面板'); menu.prepend(details);
       const row = text(details, 'div', ''); row.setAttribute('role', 'group'); row.setAttribute('aria-label', '额度展示模式');
-      for (const [value, label] of [['api', 'API 余额'], ['subscription', 'Codex 订阅']]) { const button = text(row, 'button', label); button.dataset.mode = value; button.onclick = () => setMode(value); modeButtons.push(button); }
+      for (const [value, label] of [['subscription', 'Codex 订阅'], ['api', 'API 余额']]) { const button = text(row, 'button', label); button.dataset.mode = value; button.onclick = () => setMode(value); modeButtons.push(button); }
       text(details, 'p', '').className = 'whale-mode-description';
       const open = text(details, 'button', ''); open.className = 'whale-mode-open'; open.onclick = () => window.dispatchEvent(new Event(mode === 'subscription' ? 'whale-open-insights' : 'whale-open-settings'));
       status = text(details, 'small', '切换展示模式，不修改登录账号。'); status.setAttribute('role', 'status'); updateButtons();
@@ -105,10 +112,11 @@
       }
     }
     const initialRevision = modeRevision;
-    fetch('/api/display-mode', { cache: 'no-store' }).then(async response => { if (!response.ok) return; const data = await response.json(); const next = data.mode || data.displayMode; if (validMode(next) && !switching && modeRevision === initialRevision) commit(next); }).catch(() => {});
+    if(window.whaleDesktop?.fleet) void setMode('subscription');
+    else fetch('/api/display-mode', { cache: 'no-store' }).then(async response => { if (!response.ok) return; const data = await response.json(); const next = data.mode || data.displayMode; if (validMode(next) && !switching && modeRevision === initialRevision) commit(next); }).catch(() => {});
     window.addEventListener('whale-mode-changing', close);
   }
-  window.WhaleAccountView = { get mode() { return mode; }, get snapshot() { return subscription.snapshot(); }, toggleBubble, refresh, notice, close, setMode, quotaLabel, refreshMessage, bubbleModules, bubbleValues, defaultBubbleModules, turnNoticeModules };
+  window.WhaleAccountView = { get pro(){return pro;},setPro,get mode() { return mode; }, get snapshot() { return subscription.snapshot(); }, toggleBubble, refresh, notice, close, setMode, quotaLabel, refreshMessage, bubbleModules, bubbleValues, defaultBubbleModules, turnNoticeModules };
   // Deferred scripts run at readyState=interactive before the widget creates its menu.
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', init, { once: true }); else init();
 })();

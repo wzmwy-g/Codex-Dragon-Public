@@ -13,7 +13,7 @@
   function normalize(data, { status = 'ready', reason = '', fetchedAt = null, now = Date.now() } = {}) {
     const sub = data?.subscription || {}, permitted = sub.available === true && status !== 'error';
     const input = permitted && Array.isArray(sub.windows) ? sub.windows : [];
-    const windows = [300, 10080].map(minutes => {
+    const windows = (typeof window !== 'undefined' && window.WhaleAccountView?.pro ? [10080] : [300, 10080]).map(minutes => {
       const item = input.filter(w => w && w.windowDurationMins === minutes)
         .sort((a, b) => (timestamp(b.observedAt) || 0) - (timestamp(a.observedAt) || 0))[0];
       const used = percentage(item?.usedPercent), observedAt = timestamp(item?.observedAt), resetsAt = timestamp(item?.resetsAt);

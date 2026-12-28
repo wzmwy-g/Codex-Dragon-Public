@@ -33,7 +33,7 @@
         if (item.stale) text(box, 'p', item.statusText + '；这里显示本机最近观测到的官方快照，不表示订阅到期。');
       }
       text(content, 'h3', '本机已观测 token（近 7 天）');
-      for (const [key, label] of Object.entries({ total: '总量', input: '输入', output: '输出', cachedInput: '缓存输入', reasoningOutput: '推理输出', last5Hours: '滚动 5 小时' })) text(content, 'p', label + '：' + subscription.tokenText(sub.tokens[key], sub.tokens.complete));
+      for (const [key, label] of Object.entries({ total: '总量', input: '输入', output: '输出', cachedInput: '缓存输入', reasoningOutput: '推理输出', last5Hours: '滚动 5 小时' })) if(key!=='last5Hours'||!window.WhaleAccountView.pro) text(content, 'p', label + '：' + subscription.tokenText(sub.tokens[key], sub.tokens.complete));
       if (sub.tokens.complete === false) text(content, 'p', '扫描结果不完整，目前显示部分已观测记录。');
       text(content, 'small', '本机观测不包含其他设备的全部用量。缓存输入、推理输出可能为输入/输出的子集；不要重复相加。官方百分比不能换算为固定的剩余 token。');
     }

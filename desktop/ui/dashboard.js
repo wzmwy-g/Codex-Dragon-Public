@@ -20,13 +20,21 @@
     let updateFleet=()=>{};
     if(window.whaleDesktop?.fleet){
       const box=el(usage,'section','','fleet-mini');usage.prepend(box);
-      const head=el(box,'div','','fleet-line');el(head,'strong','设备用量');
-      const reload=el(head,'button','同步');
-      const bar=el(box,'div','','fleet-line'),body=el(box,'div');
-      let mode=3,index=0,seq=0;
+      const bar=el(box,'div','','fleet-tabs'),body=el(box,'div');
+      const reload=el(bar,'button','↻','fleet-sync');reload.title='刷新并同步';reload.setAttribute('aria-label',reload.title);
+      const toggle=el(settings,'button','','pro-toggle');settings.prepend(toggle);
+      toggle.setAttribute('role','switch');el(toggle,'strong','Pro 模式');el(toggle,'i');
+      function paintPro(){
+        toggle.setAttribute('aria-checked',String(account.pro));
+        menu.classList.toggle('is-pro',account.pro);
+      }
+      toggle.onclick=()=>{account.setPro(!account.pro);paintPro();render()};
+      paintPro();
+      let mode=3,index=0,seq=0,byTokens=false;const opened=new Set();
       const buttons=['日','周','月','重置周期'].map((label,i)=>{
         const b=el(bar,'button',label);b.onclick=()=>{mode=i;index=0;updateFleet()};return b;
       });
+      bar.append(reload);
       const fmt=t=>new Date(t+28800000).toISOString().slice(0,mode===3?16:10).replace('T',' ');
       const note=(p,t)=>el(p,'p',t,'whale-dashboard-note');
       const setup=el(settings,'details','','fleet-mini');el(setup,'summary','多设备同步 · GitHub');
@@ -51,28 +59,58 @@
         index=s.index;body.replaceChildren();
         if(!repo.value&&!setup.open)repo.value=s.repo||'';
         if(!name.value&&!setup.open)name.value=s.rows[0]?.name||'';
-        desc.textContent=s.status+'。每 5 分钟检查更新。两端使用相同密码、不同名称。';
+        desc.textContent=s.status;reload.title=s.status;
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)));
         if(s.period){
-          const line=el(body,'div','','fleet-line');
-          const prev=el(line,'button','‹');prev.disabled=index+1>=s.count;prev.onclick=()=>{index++;updateFleet()};
-          const range=fmt(s.period.start)+(mode===0?'':' 至 '+fmt(s.period.end-(mode===3?0:1)));
-          el(line,'small',range);const next=el(line,'button','›');next.disabled=!index;next.onclick=()=>{index--;updateFleet()};
-          metric(body,'合计 Token',s.total.toLocaleString());
-          for(const r of s.rows){
-            const share=s.cost?(r.credits/s.cost*100).toFixed(1)+'%':'—';
-            metric(body,r.name+(r.local&&r.name!=='本机'?' · 本机':''),share);
-            note(body,r.total.toLocaleString()+' tokens · '+r.credits.toFixed(1)+' 估算积分');
+          const line=el(body,'div','','fleet-range');
+          const move=(symbol,delta,label)=>{
+            const b=el(line,'button',symbol);b.setAttribute('aria-label',label);
+            b.disabled=index+delta<0||index+delta>=s.count;
+            b.onclick=()=>{index+=delta;updateFleet()};
+          };
+          move('‹',1,'上一时段');
+          const picker=el(line,'select');picker.setAttribute('aria-label','选择时间');
+          const short=t=>fmt(t).slice(5).replace('-','/');
+          s.ranges.forEach(([a,b],i)=>{
+            const label=mode===0?fmt(a):mode===2?fmt(a).slice(0,7):short(a)+' – '+short(b-(mode===3?0:1));
+            el(picker,'option',label).value=String(i);
+          });
+          picker.selectedIndex=index;picker.onchange=()=>{index=picker.selectedIndex;updateFleet()};
+          move('›',-1,'下一时段');
+          const total=el(body,'div','','fleet-focus'),nums=el(total,'div');
+          el(nums,'small','总 Token');el(nums,'strong',s.total.toLocaleString('en-US'));
+          el(nums,'span',s.cost.toLocaleString('en-US',{maximumFractionDigits:1})+' 估算积分');
+          if(s.snap){
+            const ring=el(total,'div','','fleet-ring');
+            const left=Math.round(100-s.snap.used);
+            ring.style.setProperty('--left',left+'%');ring.title='周额度快照 '+fmt(s.snap.at);
+            el(ring,'strong',left+'%');el(ring,'small','周剩余');
           }
-          if(s.snap)note(body,'账号周额度已用 '+s.snap.used+'%（时段末次快照）');
-          note(body,'按已同步设备的 Astra 6.3 标准积分估算占比。'+(s.missing?'部分模型未定价。':'')+(mode===3?'周期按官方周重置快照推断。':'北京时间。'));
-        }else note(body,'暂无该时段记录，可切换日、周、月查看。');
-        note(body,s.status);
+          const title=el(body,'div','','fleet-heading');el(title,'strong','设备占比');
+          const switcher=el(title,'button',byTokens?'Token ⇄':'积分 ⇄');switcher.title='切换占比口径';
+          switcher.onclick=()=>{byTokens=!byTokens;updateFleet()};
+          const track=el(body,'div','','fleet-track');
+          s.rows.forEach((r,i)=>{
+            const color=['#475eb8','#22a798','#eaa34b','#9670bf'][i%4];
+            const base=byTokens?s.total:s.cost,share=base?(byTokens?r.total:r.credits)/base*100:0;
+            const segment=el(track,'i');segment.style.width=share+'%';segment.style.background=color;
+            const d=el(body,'details','','fleet-device'),row=el(d,'summary');
+            d.open=opened.has(r.name);d.ontoggle=()=>{if(d.isConnected)d.open?opened.add(r.name):opened.delete(r.name)};
+            el(row,'i').style.background=color;el(row,'strong',r.name);
+            if(r.local)el(row,'small','本机');
+            el(row,'span',byTokens?r.total.toLocaleString():r.credits.toFixed(1));
+            el(row,'b',base?share.toFixed(1)+'%':'—');
+            for(const [k,label] of [['input','未缓存输入'],['cache','缓存输入'],['out','输出'],['total','Token']])metric(d,label,r[k].toLocaleString());
+            if(!r.local&&r.at)note(d,'更新 '+fmt(r.at));
+          });
+          if(s.missing)note(body,'部分模型未计价');
+        }else note(body,'暂无记录');
+        if(!s.last||s.status.includes('保留'))note(body,s.status);
       };
       window.whaleDesktop.onFleet(updateFleet);updateFleet();
     }
 
-    const tokenUsage=el(usage,'section','','whale-token-usage');
+    const fold=el(usage,'details','','fleet-fold');el(fold,'summary','本机近 7 天明细');const tokenUsage=el(fold,'section','','whale-token-usage');
     scroll.append(settings);settings.classList.add('whale-settings-page');
     // The legacy navigation button remains available from the API overview.
     const legacyNav=[...menu.children].find(e=>e.matches('[data-account-api]'));
@@ -110,12 +148,9 @@
         }
         if(sub.status!=='ready'||sub.scanLimited||sub.windows.some(w=>w.stale))el(overviewData,'p',sub.reason,'whale-dashboard-note');
         metric(overviewData,'本轮已观测消耗',token(lastNotice?.tokens));
-        el(overviewData,'p','额度来自官方快照；token 来自本机记录，两者分别统计。','whale-dashboard-note');
-        el(tokenUsage,'h3','本机 token 用量');
         const totals=sub.tokens;
-        metric(tokenUsage,'滚动 5 小时',token(totals.last5Hours));metric(tokenUsage,'近 7 天',token(totals.total));
+        if(!account.pro)metric(tokenUsage,'滚动 5 小时',token(totals.last5Hours));metric(tokenUsage,'近 7 天',token(totals.total));
         for(const [key,label] of [['input','输入'],['output','输出'],['cachedInput','缓存输入'],['reasoningOutput','推理输出']])metric(tokenUsage,label,token(totals[key]));
-        el(tokenUsage,'p','缓存与推理可能是输入、输出的子集，请勿重复相加。其他设备不计入本机记录。','whale-dashboard-note');
         if(totals.complete===false)el(tokenUsage,'p','扫描尚不完整，仅显示部分记录。','whale-dashboard-note');
         const details=el(tokenUsage,'button','查看订阅额度详情');details.onclick=()=>window.dispatchEvent(new Event('whale-open-insights'));
       }else{
@@ -127,7 +162,6 @@
         if(balance?.ok===false&&!view.message)el(overviewData,'p','暂时无法查询余额，请在设置中检查接口。','whale-dashboard-note');
         metric(overviewData,'今日已观测消耗',view.canObserve?money(view.todayUsage):'金额未知');
         metric(overviewData,'本轮已观测消耗',lastNotice?lastNotice.costState==='pending'?'待记账':lastNotice.costState==='unknown'?'金额未知':money(lastNotice.amount,lastNotice.currency):'暂无记录');
-        el(overviewData,'p','消费记录、余额预警与每日预算在“用量”页。','whale-dashboard-note');
       }
     }
     async function refresh(manual=false){
@@ -147,7 +181,7 @@
     function select(next){
       if(!panels[next])return;page=next;
       for(const [key,panel] of Object.entries(panels)){panel.hidden=key!==page;tabs[key].setAttribute('aria-selected',String(key===page));tabs[key].tabIndex=key===page?0:-1;}
-      const api=account.mode==='api';usageArea.hidden=!api;tokenUsage.hidden=api;
+      const api=account.mode==='api';usageArea.hidden=!api;fold.hidden=api;usage.querySelector('.fleet-mini')?.toggleAttribute('hidden',api);
       window.WhaleLegacyUsage.stop();
       if(page==='usage')updateFleet();
       if(page==='usage'&&api&&menu.classList.contains('dshwv-menu-open'))window.WhaleLegacyUsage.start();

@@ -45,6 +45,6 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
  const sum=k=>rows.reduce((a,b)=>a+b[k],0),total=sum('total'),cost=sum('credits')
  const snap=mode===3?period:all.filter(r=>r[5]&&r[0]>=period?.start&&r[0]<period?.end).map(r=>({reset:r[5],used:r[6],at:r[0]})).at(-1)
 
- return {status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
+ return {status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,ranges:list.map(p=>[p.start,p.end]),count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
 }
 module.exports.periods=periods

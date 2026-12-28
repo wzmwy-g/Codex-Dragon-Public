@@ -5434,6 +5434,7 @@
       if (accountMode() === 'subscription') {
         defs = defs.filter(function (d) { return d.key !== 'balance' && d.key !== 'today'; });
         Object.keys(window.WhaleAccountView.bubbleModules).forEach(function (type) {
+          if (window.WhaleAccountView.pro && /5h$/.test(type)) return;
           defs.splice(defs.length - 1, 0, { key: type, label: subscriptionModule(type).label,
             cb: function () { bubbleModuleAdd(bubblePaletteModule(type)); } });
         });
@@ -8889,6 +8890,10 @@
     var bubblePreviousPicks = new WeakMap();
     function bubbleSnapshot(mods, remember, subscriptionSnapshot) {
       var rows = new Map();
+      if (window.WhaleAccountView?.pro && accountMode() === 'subscription' && Array.isArray(mods)) {
+        mods = mods.filter(function (mod) { return !['quota5h','reset5h','tokens5h'].includes(mod?.type); });
+        if (!mods.length) mods = [{ type: 'quotaWeek', tpl: '每周剩余 {quota_week_remaining}', size: 8 }];
+      }
       var copies = (Array.isArray(mods) ? mods : []).map(function (original) {
         var copy = bubbleCloneModule(original);
         if (copy.type === 'random') copy._lastPick = remember && original && typeof original === 'object' ? bubblePreviousPicks.get(original) : undefined;
