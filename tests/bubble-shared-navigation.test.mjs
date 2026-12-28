@@ -13,7 +13,7 @@ const shared = { kind: 'custom', modules: [{ type: 'text', text: 'one shared dia
 function fixture(mode = 'api') {
   const paints = [], frames = [], errors = [], timers = new Map(), reads = []; let timerId = 0, clock = 1000, discarded = 0, shown = 0;
   const box = {
-    mode, accountMode: () => box.mode, Date: { now: () => clock }, Promise, Set, WeakSet,
+    skin: 'dsh', mode, accountMode: () => box.mode, Date: { now: () => clock }, Promise, Set, WeakSet,
     bubbleOn: true, turnCostOn: true, turnCostCloseMs: 5000, USAGE_ALERT_TTL: 6500, BUBBLE_MS: 5000,
     bubbleCfgMode: mode, bubbleModeRevision: 0, bubbleClickRevision: 0, bubbleEditorSession: null,
     bubbleSeq: [{ kind: 'custom', modules: [{ type: 'text', text: mode + ' first' }] }, shared],
@@ -108,3 +108,23 @@ test('no-follow-up preference closes a notification while preserving a parallel 
   f.box.whaleSysPush({ kind: 'cost', amount: 0.07, rank: 3 }); f.box.bubbleNext(); await flush();
   assert.equal(f.paints.at(-1).amount, 0.07); assert.equal(f.paints.some(p => p.text === 'one shared dialogue'), false);
 });
+
+for (const mode of ['subscription', 'api']) {
+  for (const notice of [false, true]) {
+    test('Codex keeps '+mode+(notice?' notice':' first page')+' on click without loading DSH content', async () => {
+      const f=fixture(mode), b=f.box;
+      b.skin='codex';
+      if(notice) await f.notice(); else { b.whaleClick(); await flush(); }
+      const scene=b.bubbleScene, deadline=scene.deadline, index=b.bubbleSeqIdx;
+      b.holdReads=true;
+      b.bubbleNext(); b.bubbleNext(); await flush();
+      assert.equal(f.reads.length,0);
+      assert.equal(f.paints.length,1);
+      assert.equal(b.bubbleScene,scene);
+      assert.equal(b.bubbleScene.deadline,deadline);
+      assert.equal(b.bubbleSeqIdx,index);
+      assert.equal(f.discarded(),0);
+      assert.equal(b.bubbleShown,true);
+    });
+  }
+}

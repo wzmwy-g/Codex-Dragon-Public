@@ -9055,6 +9055,9 @@
       } catch (err) {}
     }
     function bubbleNext() {
+      // The shared follow-up sequence belongs to DSH. Preserve the current
+      // frame, notification queue and deadline when Codex has no next page.
+      if (skin === 'codex') return;
       try {
         if (!bubbleShown) return;
         if (bubbleScene && bubbleScene.pending) return;
