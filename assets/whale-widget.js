@@ -9027,14 +9027,14 @@
         bubbleRowsTo(tb, mods || []);
       } catch (err) {}
     }
-    function whaleClick(subscriptionReady) {
+    function whaleClick() {
       try {
         if (!bubbleOn) return;
         var mode = accountMode();
-        if (bubbleCfgMode !== mode || (mode === 'subscription' && !bubbleShown && subscriptionReady !== true)) {
+        if (bubbleCfgMode !== mode) {
           var own = ++bubbleClickRevision;
-          Promise.all([loadBubbleCfg(), mode === 'subscription' ? window.WhaleAccountView.refresh({force:true}) : null]).then(function () {
-            if (own === bubbleClickRevision && accountMode() === mode) whaleClick(true);
+          loadBubbleCfg().then(function () {
+            if (own === bubbleClickRevision && accountMode() === mode && bubbleCfgMode === mode) whaleClick();
           }).catch(function (error) {
             if (own === bubbleClickRevision && accountMode() === mode && error?.name !== 'AbortError') assetFailure(error);
           });
@@ -11690,7 +11690,7 @@
       // Restore the saved intent instead of interpreting zero/missing points.
       if (preserveIntent || !clickAllowed || !validEnd || !drag.moved) {
         applyAnchorPos(); settle();
-        if (clickAllowed && validEnd && !drag.moved) { whaleClick(); refresh(true); }
+        if (clickAllowed && validEnd && !drag.moved) { whaleClick(); if (accountMode() === 'api') refresh(true); }
         return;
       }
       var dx = e.clientX - drag.startX;
@@ -11881,8 +11881,11 @@
       assetFailure(error);
       refresh(false);
     });
+    // Opening the subscription bubble only paints the cached snapshot.
+    // The existing change listener repaints an open bubble after a background read.
     setInterval(function () {
-      refresh(false);
+      if (accountMode() === 'subscription') window.WhaleAccountView.refresh({force:true});
+      else refresh(false);
     }, REFRESH_MS);
     window.addEventListener('whale-refresh', function () {
       refresh(true);

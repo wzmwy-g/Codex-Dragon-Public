@@ -6,7 +6,7 @@ const source=fs.readFileSync(new URL('../assets/whale-widget.js',import.meta.url
 function real(name){const start=source.indexOf(`    function ${name}(`);assert.ok(start>=0);const end=source.indexOf('\n    }',start);return source.slice(start,end+6);}
 function setup(){
  let committed=0,saved=0,clicked=0;const state={left:330,top:340,flip:false};
- const h=vm.createContext({Number,WhaleRendering:{},state,drag:{active:true,moved:true,origLeft:300,origTop:300,startX:350,startY:350,vp:{w:1000,h:700},w:200,h:200},
+ const h=vm.createContext({Number,accountMode:()=>"subscription",WhaleRendering:{},state,drag:{active:true,moved:true,origLeft:300,origTop:300,startX:350,startY:350,vp:{w:1000,h:700},w:200,h:200},
  root:{hasPointerCapture:()=>false,classList:{remove(){}}},document:{removeEventListener(){}},positioner:{style:{}},pressUp(){},isWhaleHit:()=>false,setWidgetCursor(){},onDocPointerMove(){},onDocPointerUp(){},
  applyAnchorPos(){state.left=300;state.top=300;},settle(){},whaleClick(){clicked++;},refresh(){},commitPosition(){committed++;},saveConfig(){saved++;},
  clamp:(x,a,b)=>Math.max(a,Math.min(b,x)),artCenterAt:(x,y,w,h)=>({cx:x+w/2,cy:y+h/2}),snapZones:()=>({zH:null,zV:null,flip:false})});
@@ -26,5 +26,14 @@ test('lost capture, blur and invalid ending coordinates cannot persist unfinishe
 test('normal pointerup still saves exactly once, including a legitimate screen origin',()=>{
  for(const [point,expected] of [[{clientX:400,clientY:420},[350,370]],[{clientX:0,clientY:0},[0,0]]]){
   const x=setup();x.h.endDrag(point,true);assert.deepEqual([x.state.left,x.state.top],expected);assert.deepEqual(x.counts(),{committed:1,saved:1,clicked:0});x.h.endDrag(point,true);assert.equal(x.counts().committed,1);
+ }
+});
+test('pointer release refreshes API balance only, never subscription quota',()=>{
+ for(const mode of ['subscription','api']){
+  const x=setup();let requests=0;
+  x.h.drag.moved=false;x.h.accountMode=()=>mode;x.h.refresh=()=>requests++;
+  x.h.endDrag({clientX:350,clientY:350},true);
+  assert.equal(x.counts().clicked,1);
+  assert.equal(requests,mode==='api'?1:0);
  }
 });

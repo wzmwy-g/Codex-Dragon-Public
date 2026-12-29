@@ -128,3 +128,14 @@ for (const mode of ['subscription', 'api']) {
     });
   }
 }
+
+test('subscription click paints immediately without waiting for configuration or quota reads',()=>{
+  const f=fixture('subscription');
+  let calls=0;
+  f.box.holdReads=true;
+  f.box.window.WhaleAccountView.refresh=()=>{calls++;return new Promise(()=>{})};
+  f.box.whaleClick();
+  assert.equal(f.paints.at(-1)?.text,'subscription first');
+  assert.equal(f.reads.length,0);
+  assert.equal(calls,0);
+});
