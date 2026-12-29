@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { titleReader } from './thread-title.mjs';
 import { createHash, randomBytes } from 'node:crypto';
 import { validateBalanceConnection } from './balance-contract.mjs';
 import { ConfigStore } from './config.mjs';
@@ -25,6 +26,7 @@ export class WhaleService {
     this.ledger = new UsageLedger(this.config.dataDir, { noticePolicy: 'root-turn' });
     this.cache = new Map(); this.inFlight = new Map(); this.turns = new Map(); this.settling = new Set(); this.settlingContexts = new Map();
     this.balanceSequence = 0; this.latestSamples = new Map(); this.latestQueries = new Map();
+    this.threadTitle = titleReader(this.config.codexHome);
     this.lastFile = path.join(this.config.dataDir, 'last-turn.json');
     this.usageSettingsFile = path.join(this.config.dataDir, 'usage-settings.json');
     this.activeScope = null;
@@ -274,7 +276,9 @@ export class WhaleService {
     const last = readJson(this.lastFile, { ok: true, seq: 0, turn: null, amount: null, tokens: null, ts: null });
     const c = this.sessionContext();
     if (last.accountId && last.accountId !== c.accountId) return { ok: true, seq: last.seq, turn: null, amount: null, tokens: null, ts: null };
-    return normalizeTurnCost(last);
+    const result = normalizeTurnCost(last);
+    const title = last.notify ? this.threadTitle(last.sessionId) : '';
+    return title ? { ...result, conversationTitle: title } : result;
   }
   beginTurn(meta) {
     if (this.closed || this.settling.has(meta.id)) return;

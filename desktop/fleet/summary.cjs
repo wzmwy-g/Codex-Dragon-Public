@@ -39,6 +39,8 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
  const cycles=periods(all,3,now)
  const list=mode===3?cycles:periods(all,mode,now)
  const latest=cycles[0]
+ const cycle=latest && latest.start<=now && now<latest.end
+  ? {start:latest.start,end:latest.end,credits:0,local:0} : null
  const weekly=s.enabled&&latest?{windowDurationMins:10080,observedAt:latest.at,
   resetsAt:latest.reset,usedPercent:latest.used,kind:latest.kind}:null
  index=Math.max(0,Math.min(list.length-1,index))
@@ -47,6 +49,10 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
   let input=0,cache=0,out=0,credits=0,missing=0
   for(const [t,m,i,c,o] of d.rows){
    const amount=m==='gpt-6.3-astra'?((i-c)*200+c*10+o*1000)/1e6:null
+   if(cycle && t>=cycle.start && t<=now && amount!==null){
+    cycle.credits+=amount
+    if(d.local)cycle.local+=amount
+   }
    if(t>=start&&t<start+day){
     today.tokens+=i+o
     if(amount===null)today.unpriced+=i+o
@@ -62,6 +68,6 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
  const sum=k=>rows.reduce((a,b)=>a+b[k],0),total=sum('total'),cost=sum('credits')
  const snap=mode===3?period:all.filter(r=>r[5]&&r[0]>=period?.start&&r[0]<period?.end).map(r=>({reset:r[5],used:r[6],at:r[0]})).at(-1)
 
- return {today,weekly,busy:s.busy,hasPass:!!s.hasPass,status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,ranges:list.map(p=>[p.start,p.end]),count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
+ return {today,cycle,weekly,busy:s.busy,hasPass:!!s.hasPass,status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,ranges:list.map(p=>[p.start,p.end]),count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
 }
 module.exports.periods=periods

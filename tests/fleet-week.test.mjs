@@ -63,3 +63,28 @@ test('deadline immediately hides expired percentage and forces another local sca
  await store.refresh()
  assert.equal(calls,2)
 })
+
+test('bubble counts today across reset but shares only current cycle credits, even in history',()=>{
+ const now=Date.UTC(2026,1,2,4),reset=now-3600000,end=reset+week
+ const usage=(t,n,e,u)=>[t,'gpt-6.3-astra',n,0,0,e,u]
+ const devices={a:{days:{a:[usage(reset,10000000,end,0)]}},
+  b:{days:{b:[usage(reset-1000,30000000,now+86400000,50)]}}}
+ const clock=Date.now
+ try{
+  Date.now=()=>now
+  const s=summary({devices,id:'a'},{mode:3,index:1})
+  box.window={whaleDaily:s.today,whaleCycle:s.cycle}
+  const values=()=>view.bubbleValues({windows:[{windowDurationMins:10080,resetsAt:end}],tokens:{}})
+  assert.equal(values().fleet_daily,'0.40 亿 Token')
+  assert.equal(values().fleet_share,'100.0%')
+  Date.now=()=>now+86400000
+  assert.equal(values().fleet_share,'100.0%')
+  assert.equal(values().fleet_daily,'—')
+  devices.b.days.b.push(usage(now,30000000,end,5))
+  box.window.whaleCycle=summary({devices,id:'a'},{mode:2}).cycle
+  assert.equal(values().fleet_share,'25.0%')
+  Date.now=()=>end
+  assert.equal(values().fleet_share,'—')
+  assert.equal(summary({devices,id:'a'}).cycle,null)
+ }finally{Date.now=clock;delete box.window}
+})

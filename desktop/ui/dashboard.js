@@ -140,6 +140,7 @@
         if(!edited)pass.placeholder=saved?'•••••••• 已设置，留空沿用':'可选，至少 8 位或留空自动配对';
         reveal.hidden=copyPass.hidden=clearPass.hidden=!saved;
         window.whaleDaily=s.today;
+        window.whaleCycle=s.cycle;
         subscription.setFleetWeek?.(s.weekly);
         window.dispatchEvent(new Event('whale-daily-change'));
         index=s.index;body.replaceChildren();

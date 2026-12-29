@@ -26,6 +26,7 @@
       id: String(record.id || ''), completionKind,
       failureKind,
       label: failureKind ? '挤不进去...' : known ? (record.source === 'configured-pricing-estimate' ? '本轮消耗（估算）:' : '本轮消耗:') : record.tokens > 0 ? '本轮用量已记录' : '本轮已结束',
+      conversationTitle: typeof record.conversationTitle === 'string' ? record.conversationTitle.trim() : '',
       conversationRef: /^[a-f0-9]{8}$/.test(record.conversationRef || '') ? record.conversationRef : '',
       accountIntervalAmount: Number.isFinite(record.accountIntervalAmount) && record.accountIntervalAmount >= 0
         ? record.accountIntervalAmount : record.source === 'shared-key-interval' && Number.isFinite(record.amount) ? record.amount : null,

@@ -8447,7 +8447,7 @@
       labelEl.style.display = '';
       labelEl.className = 'dshwv-label';
       var completionLabel = notice.completionKind === 'failed' ? '失败' : notice.completionKind === 'cancelled' ? '取消' : '完成';
-      labelEl.textContent = (notice.conversationRef ? '对话 ' + String(notice.conversationRef).slice(0, 12) + ' · ' + completionLabel + '\n' : '') + notice.label;
+      labelEl.textContent = (notice.conversationTitle || notice.conversationRef ? (notice.conversationTitle || '对话 ' + String(notice.conversationRef).slice(0, 12)) + ' · ' + completionLabel + '\n' : '') + notice.label;
       labelEl.style.color = '';
       labelEl.style.width = '100%';
       labelEl.style.maxWidth = '100%';

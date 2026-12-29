@@ -30,7 +30,7 @@
     if (!value || typeof value !== 'object' || Array.isArray(value) || value.notify === false) return [];
     const tokens = Number.isSafeInteger(value.tokens) && value.tokens >= 0 ? value.tokens : null;
     const status = value.failureKind === 'high-demand' ? '挤不进去...' : value.completionKind === 'failed' ? '本轮失败' : value.completionKind === 'cancelled' ? '本轮已取消' : '本轮已完成';
-    const context = /^[a-f0-9]{8}$/.test(value.conversationRef || '') ? '对话 ' + value.conversationRef : '本机记录';
+    const context = value.conversationTitle || (/^[a-f0-9]{8}$/.test(value.conversationRef || '') ? '对话 ' + value.conversationRef : '本机记录');
     return [
       { type: 'text', text: '本轮已观测用量', size: 8, bold: true, color: '#203170' },
       { type: 'text', text: tokenText(tokens), size: 11, bold: true, color: '#203170' },

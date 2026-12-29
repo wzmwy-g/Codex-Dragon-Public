@@ -92,3 +92,20 @@ test('anonymous notice object replay is suppressed and a zero auto-close prefere
   assert.equal(f.box.showSubscriptionTurnNotice(notice), true); assert.equal(f.box.showSubscriptionTurnNotice(notice), false);
   f.box.whaleSysTick(); assert.equal(f.opened[0].ttl, 0);
 });
+
+test('completion bubble resolves latest local title and falls back to reference',async t=>{
+ const {titleReader}=await import('../runtime/thread-title.mjs')
+ const os=await import('node:os'),path=await import('node:path')
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dragon-title-'))
+ const file=path.join(dir,'session_index.jsonl')
+ t.after(()=>{fs.unlinkSync(file);fs.rmdirSync(dir)})
+ const read=titleReader(dir)
+ const ctx={module:{exports:{}}}
+ vm.runInNewContext(fs.readFileSync(new URL('../desktop/ui/turn-notice.js',import.meta.url),'utf8'),ctx)
+ const line=()=>turnNoticeModules(ctx.module.exports.snapshot({conversationRef:'1234abcd',conversationTitle:read('x')}))[2].text
+ assert.equal(line(),'本轮已完成 · 对话 1234abcd')
+ fs.writeFileSync(file,JSON.stringify({id:'x',thread_name:'初始'})+'\n')
+ assert.equal(line(),'本轮已完成 · 初始')
+ fs.appendFileSync(file,JSON.stringify({id:'x',thread_name:'新的\n会话'})+'\n{"id":"x"')
+ assert.equal(line(),'本轮已完成 · 新的 会话')
+})
