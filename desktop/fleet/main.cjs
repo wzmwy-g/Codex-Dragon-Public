@@ -45,6 +45,19 @@ module.exports=function start(isMainFrame){
   return {devices:{...devices,[cfg.id]:{days:own,name:cfg.name}},id:cfg.id,repo:cfg.repo,hasPass:!!cfg.pass,status,last,busy,enabled:cfg.enabled}
  }
  function send(){if(win&&!win.isDestroyed())win.send('fleet-refresh')}
+ let resetTimer
+ function scheduleReset(){
+  clearTimeout(resetTimer)
+  if(!cfg.enabled)return
+  const now=Date.now()
+  let latest=0,reset=0
+  for(const device of Object.values({...devices,local:{days}}))
+   for(const rows of Object.values(device.days))
+    for(const [at,,,,,end,used] of rows)
+     if(at>latest&&at<=now&&end>at&&Number.isFinite(used)){latest=at;reset=end}
+  if(reset>now&&reset-now<=8*86400000)
+   resetTimer=setTimeout(()=>void tick(),reset-now+250).unref()
+ }
  async function tick(){
   if(busy)return
   busy=true;status='统计中…';send()
@@ -58,7 +71,7 @@ module.exports=function start(isMainFrame){
    days=report.days
    if(cfg.enabled){
     status='正在同步加密用量…';send()
-    const result=await sync({...cfg,token:cfg.token||await credential(cfg.repo)},days,files,(url,opts)=>require("electron").net.fetch(url,{...opts,credentials:"omit"}))
+    const result=await sync({...cfg,token:cfg.token||await credential(cfg.repo)},days,files,(url,opts)=>require("electron").net.fetch(url,{...opts,cache:"no-store",credentials:"omit"}))
     if(result.autoKey&&cfg.autoKey!==result.autoKey){
      cfg.autoKey=result.autoKey;save('private.bin',safeStorage.encryptString(JSON.stringify(cfg)))
     }
@@ -67,7 +80,7 @@ module.exports=function start(isMainFrame){
    }else status=locked?'系统密钥不可用，请使用原来的配置目录':cfg.repo?'已暂停 · 仅统计本机':'本地模式 · 未上传'
    if(report.skipped)status+=' · 部分记录无法解析'
   }catch(e){status='保留本地数据 · '+e.message}
-  finally{busy=false;save('last-status.txt',new Date().toISOString()+' '+status);send()}
+  finally{busy=false;scheduleReset();save('last-status.txt',new Date().toISOString()+' '+status);send()}
  }
  ipcMain.handle('usage-action',async(e,action,arg)=>{
   if(!isMainFrame(e))return
@@ -109,6 +122,7 @@ module.exports=function start(isMainFrame){
    if(next.repo!==cfg.repo||next.pass!==cfg.pass){files={};devices={};last=0}
    cfg=next
    if(action==='stop'){
+    clearTimeout(resetTimer)
     status='已暂停 · 仅统计本机'
     save('last-status.txt',new Date().toISOString()+' '+status);send()
     return {ok:true}

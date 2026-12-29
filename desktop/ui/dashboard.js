@@ -140,6 +140,7 @@
         if(!edited)pass.placeholder=saved?'•••••••• 已设置，留空沿用':'可选，至少 8 位或留空自动配对';
         reveal.hidden=copyPass.hidden=clearPass.hidden=!saved;
         window.whaleDaily=s.today;
+        subscription.setFleetWeek?.(s.weekly);
         window.dispatchEvent(new Event('whale-daily-change'));
         index=s.index;body.replaceChildren();
         if(!state){repo.value=s.repo||'';name.value=s.rows[0]?.name||''}
@@ -165,10 +166,12 @@
           const total=el(body,'div','','fleet-focus'),nums=el(total,'div');
           el(nums,'small','总 Token');el(nums,'strong',s.total.toLocaleString('en-US'));
           el(nums,'span',s.cost.toLocaleString('en-US',{maximumFractionDigits:1})+' 估算积分');
-          if(s.snap){
+          if(s.snap && index===0 && s.snap.reset<=Date.now()){
+            el(total,'small','周额度等待新快照');
+          }else if(s.snap){
             const ring=el(total,'div','','fleet-ring');
             const left=Math.round(100-s.snap.used);
-            ring.style.setProperty('--left',left+'%');ring.title='周额度快照 '+fmt(s.snap.at);
+            ring.style.setProperty('--left',left+'%');ring.title=(s.snap.kind==='early'?'提前重置 · ':s.snap.kind==='normal'?'正常重置 · ':'')+'周额度快照 '+fmt(s.snap.at);
             el(ring,'strong',left+'%');el(ring,'small','周剩余');
           }
           const title=el(body,'div','','fleet-heading');el(title,'strong','设备占比');
@@ -192,7 +195,10 @@
         }else note(body,'暂无记录');
         if(!s.last||s.status.includes('保留'))note(body,s.status);
       };
-      window.whaleDesktop.onFleet(updateFleet);window.addEventListener('whale-style-change',updateFleet);updateFleet();
+      window.whaleDesktop.onFleet(async()=>{
+        await updateFleet();
+        if(!state?.busy && account.mode==='subscription')void subscription.refresh({force:true});
+      });window.addEventListener('whale-style-change',updateFleet);updateFleet();
     }
 
     const fold=el(usage,'details','','fleet-fold');el(fold,'summary','本机近 7 天明细');const tokenUsage=el(fold,'section','','whale-token-usage');

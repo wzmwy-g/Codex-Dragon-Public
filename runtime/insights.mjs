@@ -90,7 +90,7 @@ export function createInsightsService(config, { scan = collectInWorker, now = Da
       : limited ? (windows.length ? '本次额度检索范围有限，当前显示已观测到的官方快照。' : '本次额度检索范围有限，暂未读到可用订阅快照；可在 Codex 完成一轮对话后刷新。')
       : windows.length ? '来自本机会话的官方额度快照；不能换算为固定 token 配额' : '尚未观测到订阅额度快照，请在订阅登录下使用 Codex 后刷新';
     return { ok: true, pricing: pricingSchedule(c, at), tokens: data.error ? null : data.tokens || null,
-      subscription: { available: windows.length > 0, windows, observedAt, reason, scanLimited: limited }, error: data.error || null };
+      subscription: { available: windows.length > 0, windows, observedAt, reason, scanLimited: limited, fleetAfter: subscribed ? authChangedAt : null }, error: data.error || null };
   }
   return { get, close() { closed = true; const previous = pending; pending = null; queuedForce = null; cache = null; previous?.controller.abort(); } };
 }

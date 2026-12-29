@@ -7,6 +7,7 @@
   function quotaLabel(item) { return item.windowDurationMins === 300 ? '5 小时额度' : item.windowDurationMins === 10080 ? '每周额度' : item.label || '额度窗口'; }
   function tokenText(value, complete) { const n = number(value); return n === null ? '暂无记录' : n.toLocaleString() + ' token' + (complete === false ? '（部分）' : ''); }
   function windowText(item) {
+    if(item.resetPassed && item.windowDurationMins===10080)return '已到周重置时间，等待新快照';
     const used = percentage(item.usedPercent);
     return used === null ? '额度比例未知' : `已用 ${used.toFixed(1)}% · 剩余 ${(100 - used).toFixed(1)}%${item.stale ? '（快照待更新）' : ''}`;
   }
@@ -22,8 +23,8 @@
       const suffix = stale ? '（待更新）' : '';
       return { windowDurationMins: minutes, label: quotaLabel({ windowDurationMins: minutes }), observed: !!item,
         usedPercent: used, remainingPercent: used === null ? null : 100 - used,
-        usedText: used === null ? '未知' : used.toFixed(1) + '%' + suffix,
-        remainingText: used === null ? '未知' : (100 - used).toFixed(1) + '%' + suffix,
+        usedText: resetPassed && minutes===10080 ? '等待新快照' : used === null ? '未知' : used.toFixed(1) + '%' + suffix,
+        remainingText: resetPassed && minutes===10080 ? '等待新快照' : used === null ? '未知' : (100 - used).toFixed(1) + '%' + suffix,
         resetsAt, resetText: date(resetsAt) + (resetPassed ? '（已到重置时间）' : ''), observedAt, stale, resetPassed,
         statusText: stale ? (resetPassed ? '已到窗口重置时间，等待新快照' : '快照待更新') : '' };
     });
@@ -61,7 +62,29 @@
   function createStore({ fetchImpl, now = Date.now, schedule = setTimeout, cancel = clearTimeout, timeoutMs = 10000, cacheMs = 15000 } = {}) {
     let data = null, status = 'idle', reason = '', fetchedAt = null, generation = 0, pending = null, queuedForce = null, freshnessTimer = null;
     const listeners = new Set();
-    const snapshot = () => normalize(data, { status, reason, fetchedAt, now: now() });
+    let fleetWeek = null;
+    function snapshot() {
+      const at = now(), sub = data?.subscription;
+      const opts = { status, reason, fetchedAt, now: at };
+      const local = normalize(data, opts);
+      const week = local.windows.find(w => w.windowDurationMins === 10080);
+      // Respect sign-out, observation opt-out and account rotation boundaries.
+      if (!fleetWeek || !Number.isFinite(sub?.fleetAfter) || fleetWeek.observedAt < sub.fleetAfter ||
+          fleetWeek.observedAt > at || fleetWeek.observedAt <= (week?.observedAt || 0)) return local;
+      const windows = [...(sub.windows || []).filter(w=>w.windowDurationMins!==10080),fleetWeek];
+      return normalize({...data, subscription:{...sub, available:true, windows,
+        reason:'周额度来自已同步设备中最新的官方快照'}}, opts);
+    }
+    function setFleetWeek(value) {
+      const valid = value?.windowDurationMins===10080 && Number.isFinite(value.observedAt)
+        && value.observedAt>0 && value.observedAt<=now() && Number.isFinite(value.resetsAt)
+        && value.resetsAt>value.observedAt && percentage(value.usedPercent)!==null;
+      if (value && !valid) return;
+      if (valid && fleetWeek && value.observedAt<=fleetWeek.observedAt) return;
+      if (!valid && !fleetWeek) return;
+      fleetWeek=valid?{...value}:null;
+      emit();watchFreshness();
+    }
     const emit = () => { for (const listener of listeners) { try { listener(snapshot()); } catch {} } };
     function watchFreshness() {
       if (freshnessTimer !== null) cancel(freshnessTimer); freshnessTimer = null;
@@ -69,11 +92,16 @@
         .flatMap(w => [w.observedAt + 15 * 60000 + 1, w.resetsAt]).filter(t => t > at);
       if (!deadlines.length) return;
       const own = generation;
-      freshnessTimer = schedule(() => { freshnessTimer = null; if (own === generation) { emit(); watchFreshness(); } }, Math.min(...deadlines) - at);
+      freshnessTimer = schedule(() => {
+        freshnessTimer = null;
+        if (own !== generation) return;
+        emit();watchFreshness();
+        if (snapshot().windows.some(w=>w.resetPassed || w.stale)) void refresh({force:true});
+      }, Math.min(...deadlines) - at);
       freshnessTimer?.unref?.();
     }
     function invalidate() {
-      const previous = pending; generation++; pending = null; queuedForce = null; data = null; fetchedAt = null; status = 'idle'; reason = '';
+      fleetWeek = null; const previous = pending; generation++; pending = null; queuedForce = null; data = null; fetchedAt = null; status = 'idle'; reason = '';
       if (freshnessTimer !== null) cancel(freshnessTimer); freshnessTimer = null;
       previous?.controller.abort(); previous?.reject(new Error('subscription-context-changed')); emit();
     }
@@ -116,7 +144,7 @@
       }).finally(() => { cancel(job.timer); if (pending === job) pending = null; });
       emit(); return job.promise;
     }
-    return { snapshot, refresh, invalidate, onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); } };
+    return { snapshot, refresh, invalidate, setFleetWeek, onChange(listener) { listeners.add(listener); return () => listeners.delete(listener); } };
   }
   const helpers = { normalize, bubbleValues, createStore, number, percentage, date, quotaLabel, windowText, tokenText, refreshMessage };
   if (typeof module !== 'undefined' && module.exports) module.exports = helpers;

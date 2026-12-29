@@ -3,11 +3,15 @@ function periods(rows,mode,now){
  const p=[]
  if(mode===3){
   for(const [t,,,,,reset,used] of rows){
-   if(!reset||reset<=t)continue
+   if(!Number.isFinite(t)||t>now||!Number.isFinite(reset)||reset<=t||
+      !Number.isFinite(used)||used<0||used>100)continue
    let v=p.at(-1)
-   if(!v||Math.abs(reset-v.end)>60000){
-    if(v)v.end=Math.min(v.end,t)
-    p.push(v={start:Math.max(Math.min(t,reset-7*day),p.at(-1)?.end||0),end:reset})
+   const normal=v&&t>=v.end
+   const early=v&&!normal&&used<v.used&&Math.abs(reset-v.end)>60000
+   if(!v||normal||early){
+    if(early)v.end=t
+    const start=early?t:Math.max(Math.min(t,reset-7*day),v?.end||0)
+    p.push(v={start,end:reset,kind:early?'early':normal?'normal':'initial'})
    }
    Object.assign(v,{end:reset,used,at:t,reset})
   }
@@ -31,7 +35,12 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
  const all=entries.flatMap(d=>d.rows).sort((a,b)=>a[0]-b[0])
  const now=Date.now(),start=Math.floor((now+offset)/day)*day-offset
  const today={start,tokens:0,credits:0,local:0,unpriced:0}
- const list=periods(all,mode,now)
+ // The live quota is independent of the period selected in the dashboard.
+ const cycles=periods(all,3,now)
+ const list=mode===3?cycles:periods(all,mode,now)
+ const latest=cycles[0]
+ const weekly=s.enabled&&latest?{windowDurationMins:10080,observedAt:latest.at,
+  resetsAt:latest.reset,usedPercent:latest.used,kind:latest.kind}:null
  index=Math.max(0,Math.min(list.length-1,index))
  const period=list[index]
  const rows=entries.map(d=>{
@@ -53,6 +62,6 @@ module.exports=function summarize(s,{mode=3,index=0}={}){
  const sum=k=>rows.reduce((a,b)=>a+b[k],0),total=sum('total'),cost=sum('credits')
  const snap=mode===3?period:all.filter(r=>r[5]&&r[0]>=period?.start&&r[0]<period?.end).map(r=>({reset:r[5],used:r[6],at:r[0]})).at(-1)
 
- return {today,busy:s.busy,hasPass:!!s.hasPass,status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,ranges:list.map(p=>[p.start,p.end]),count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
+ return {today,weekly,busy:s.busy,hasPass:!!s.hasPass,status:s.status,enabled:s.enabled,repo:s.repo,last:s.last,period,index,ranges:list.map(p=>[p.start,p.end]),count:list.length,snap,cost,total,missing:sum('missing'),rows:rows.map(({days,rows,...r})=>r)}
 }
 module.exports.periods=periods
