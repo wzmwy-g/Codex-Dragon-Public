@@ -82,6 +82,16 @@ try {
             $whaleStart.UseShellExecute=$false; $whaleStart.CreateNoWindow=$true
             $whaleStart.RedirectStandardInput=$true; $whaleStart.RedirectStandardOutput=$true; $whaleStart.RedirectStandardError=$true
             $whaleStart.EnvironmentVariables.Remove('ELECTRON_RUN_AS_NODE')
+            $whaleStart.EnvironmentVariables.Remove('DRAGON_CODEX_CLI')
+            if ($whaleState.hostAlive) {
+                try {
+                    $hostExe = (Get-Process -Id $whaleState.hostPid -ErrorAction Stop).Path
+                    $cli = Join-Path (Split-Path $hostExe) 'resources\codex.exe'
+                    if ($cli -like "$env:ProgramFiles\WindowsApps\OpenAI.Codex_*\app\resources\codex.exe" -and (Test-Path -LiteralPath $cli -PathType Leaf)) {
+                        $whaleStart.EnvironmentVariables['DRAGON_CODEX_CLI'] = $cli
+                    }
+                } catch {}
+            }
             $whaleStart.EnvironmentVariables['WHALE_INITIAL_HOST'] = ($whaleState | ConvertTo-Json -Depth 5 -Compress)
             $whaleStart.EnvironmentVariables['WHALE_LAUNCH_TIME'] = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds().ToString()
             $whaleStart.EnvironmentVariables['WHALE_SUPERVISOR_PID'] = [string]$PID

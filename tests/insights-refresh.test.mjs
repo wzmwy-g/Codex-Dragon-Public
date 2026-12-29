@@ -84,3 +84,31 @@ test('the real dispatcher propagates refresh=1 through the worker to current fil
   assert.equal((await get('/api/insights')).subscription.windows[0].usedPercent, 20);
   assert.equal((await get('/api/insights?refresh=1')).subscription.windows[0].usedPercent, 45);
 });
+
+test('live weekly quota prefers the Codex bucket, validates the account and returns counters only',async()=>{
+  const {officialWeek}=await import('../runtime/live-week.mjs');
+  const now=Date.now(), resetsAt=Math.floor(now/1000)+3600;
+  const week={windowDurationMins:10080,usedPercent:37,resetsAt};
+  const result={accountId:'fixture',rateLimits:{limitId:'codex',primary:{...week,usedPercent:9}},
+    rateLimitsByLimitId:{codex:{limitId:'codex',secondary:week}}};
+  assert.deepEqual(officialWeek(result,now,'fixture'),{windowDurationMins:10080,usedPercent:37,remainingPercent:63,
+    resetsAt:resetsAt*1000,observedAt:now,source:'codex-live'});
+  assert.equal(officialWeek(result,now,'different'),null);
+  assert.equal(officialWeek(result,resetsAt*1000,'fixture'),null);
+  week.usedPercent=null;
+  assert.equal(officialWeek(result,now,'fixture'),null);
+});
+
+test('live weekly reads are throttled, fail over to snapshots and never cross login context',async t=>{
+  const f=fixture(t);let calls=0,clock=f.now;
+  const week={windowDurationMins:10080,usedPercent:19,resetsAt:f.now+3600000,observedAt:f.now-60000};
+  const service=createInsightsService(f.config,{now:()=>clock,scan:async()=>({windows:[week]}),
+    live:async()=>{if(++calls!==1)throw Error('offline');return {...week,usedPercent:29,observedAt:clock,source:'codex-live'}}});
+  t.after(()=>service.close());
+  const read=async()=> (await service.get({force:true})).subscription.windows[0]?.usedPercent;
+  assert.equal(await read(),29);
+  assert.equal(await read(),29);assert.equal(calls,1);
+  clock+=11000;assert.equal(await read(),29);
+  f.current.accountId='changed';assert.equal(await read(),19);
+  f.current.key='fixture';assert.equal(await read(),undefined);
+});

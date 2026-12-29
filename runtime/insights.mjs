@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { readOfficialWeek } from './live-week.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
@@ -25,8 +26,24 @@ function collectInWorker(options, signal) {
 // Manual cache bypass and the distinction between stale snapshots and expired
 // subscriptions adapt DenseFLoe's PR #19. The shared in-flight/queued scan
 // ownership below also preserves refresh requests made during a background scan.
-export function createInsightsService(config, { scan = collectInWorker, now = Date.now } = {}) {
+export function createInsightsService(config, { scan = collectInWorker, now = Date.now, live = process.env.DRAGON_CODEX_CLI ? (id => readOfficialWeek(process.env.DRAGON_CODEX_CLI, config.codexHome, id)) : null } = {}) {
   let cache = null, pending = null, queuedForce = null, lastKey = '', closed = false;
+  let recent=null;
+  async function currentWeek(context,force) {
+    if (!live || !context.subscribed) return null;
+    if (recent?.key!==context.key) recent=null;
+    if (force && (!recent || now()-recent.at>=10000)) {
+      const previous=recent;
+      const job={key:context.key,at:now(),week:previous?.week};
+      recent=job;
+      job.pending=Promise.resolve().then(()=>live(context.loginId)).then(w=>{
+        if(w)job.week=w;
+      }).catch(()=>{}).finally(()=>{job.pending=null});
+    }
+    const job=recent;
+    if(force)await job?.pending;
+    return job?.week || null;
+  }
   function view() {
     const c = config.resolve(), monitored = c.setting.monitorSessions !== false;
     let auth = {}, authChangedAt = 0, authSize = 0;
@@ -40,7 +57,7 @@ export function createInsightsService(config, { scan = collectInWorker, now = Da
     // in the cache key or in the worker's input.
     const key = crypto.createHash('sha256').update(JSON.stringify([c.accountId, auth.tokens?.account_id || '',
       monitored, subscribed, auth.auth_mode || '', authChangedAt, authSize])).digest('hex');
-    return { c, monitored, subscribed, authChangedAt, key };
+    return { c, monitored, subscribed, authChangedAt, key, loginId:auth.tokens?.account_id };
   }
   const changedData = () => ({ error: 'observation-context-changed' });
   function startScan(context, force) {
@@ -77,20 +94,27 @@ export function createInsightsService(config, { scan = collectInWorker, now = Da
       cache = null; lastKey = key; const previous = pending; pending = null; queuedForce = null; previous?.controller.abort();
     }
     if (!monitored || closed) return { ok: true, pricing: pricingSchedule(c, now()), subscription: { available: false, windows: [], reason: '本机会话观测已关闭' }, tokens: null };
-    const data = await read(context, force);
+    const [data,official] = await Promise.all([read(context, force),currentWeek(context,force)]);
     if (closed || key !== lastKey || key !== view().key) return { ok: true, pricing: pricingSchedule(c, now()), tokens: null,
       subscription: { available: false, windows: [], observedAt: null, reason: '连接已变更，请刷新订阅额度' } };
     const at = now();
     const windows = subscribed && !data.error ? (data.windows || []).filter(w => Number.isFinite(w.observedAt) && w.observedAt >= authChangedAt)
       .map(w => ({ ...w, stale: at - w.observedAt > 15 * 60000 || !Number.isFinite(w.resetsAt) || w.resetsAt <= at })) : [];
+    if (official && official.observedAt>=authChangedAt && official.resetsAt>at) {
+      const i=windows.findIndex(w=>w.windowDurationMins===10080);
+      const w={...official,stale:at-official.observedAt>15*60000};
+      if(i<0)windows.push(w);
+      else if(w.observedAt>=windows[i].observedAt)windows[i]=w;
+    }
     const observedAt = windows.length ? Math.max(...windows.map(w => w.observedAt)) : null;
     const limited = data.quotaScan?.limited === true;
     const reason = !subscribed ? '当前连接不是可识别的 ChatGPT 订阅登录' : data.error ? '本机记录读取失败，请重试'
       : windows.some(w => w.stale) ? '已读取本机记录，额度快照待更新；请在 Codex 完成一轮对话后刷新。快照待更新不代表订阅到期。'
       : limited ? (windows.length ? '本次额度检索范围有限，当前显示已观测到的官方快照。' : '本次额度检索范围有限，暂未读到可用订阅快照；可在 Codex 完成一轮对话后刷新。')
+      : windows.some(w=>w.source==='codex-live') ? '周额度来自 Codex 官方接口'
       : windows.length ? '来自本机会话的官方额度快照；不能换算为固定 token 配额' : '尚未观测到订阅额度快照，请在订阅登录下使用 Codex 后刷新';
     return { ok: true, pricing: pricingSchedule(c, at), tokens: data.error ? null : data.tokens || null,
-      subscription: { available: windows.length > 0, windows, observedAt, reason, scanLimited: limited, fleetAfter: subscribed ? authChangedAt : null }, error: data.error || null };
+      subscription: { available: windows.length > 0, windows, observedAt, reason, scanLimited: limited, fleetAfter: subscribed ? authChangedAt : null }, error: windows.length ? null : data.error || null };
   }
   return { get, close() { closed = true; const previous = pending; pending = null; queuedForce = null; cache = null; previous?.controller.abort(); } };
 }

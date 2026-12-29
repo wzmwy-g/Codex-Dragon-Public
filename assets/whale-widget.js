@@ -9033,7 +9033,7 @@
         var mode = accountMode();
         if (bubbleCfgMode !== mode || (mode === 'subscription' && !bubbleShown && subscriptionReady !== true)) {
           var own = ++bubbleClickRevision;
-          Promise.all([loadBubbleCfg(), mode === 'subscription' ? window.WhaleAccountView.refresh() : null]).then(function () {
+          Promise.all([loadBubbleCfg(), mode === 'subscription' ? window.WhaleAccountView.refresh({force:true}) : null]).then(function () {
             if (own === bubbleClickRevision && accountMode() === mode) whaleClick(true);
           }).catch(function (error) {
             if (own === bubbleClickRevision && accountMode() === mode && error?.name !== 'AbortError') assetFailure(error);
